@@ -21,7 +21,7 @@ Necromancer runs entirely in the browser and does three things:
 2. **Raises a faithful port.** It generates standalone JavaScript that keeps COBOL's exact decimal rules, with each statement annotated with its COBOL line.
 3. **Holds a séance.** It runs the original and any rewrite on thousands of PIC-aware generated inputs and reports every disagreement. Each one is grouped, shrunk to the simplest input, explained in plain English, and shown with branch coverage of the old program.
 
-On the bundled samples, the AI-style ports disagree with COBOL on up to half of the inputs. The generated port matches on every one.
+On the bundled samples, the AI-style ports disagree with COBOL on up to half of the inputs. The generated port matched on every input tested.
 
 **Who it's for:** teams modernizing COBOL, and anyone reviewing an AI-generated rewrite of legacy business logic.
 
@@ -31,12 +31,12 @@ Paste the "How Kiro was used" section from the README.
 ## Video script (target 2:40)
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | Title, graveyard of sample programs | "Billions of dollars a day still run through COBOL. When we rewrite it, the bugs aren't in the logic. They're in rules nobody wrote down." |
-| 0:20–0:45 | PAYROLL.CBL in the crypt; the AI port on the right | "Here's a 1979 payroll program and an AI's JavaScript translation. It looks right." |
-| 0:45–1:20 | Click Hold the séance; Haunted, ghost cards | "Two thousand inputs through both. 947 disagree. Ghost one: COBOL cuts pay to the cent, the port rounds. Ghost two: GROSS-PAY only holds five digits, so COBOL silently turns 464,000 into 64,000. Every ghost is shrunk to the simplest input and explained." |
-| 1:20–1:40 | Coverage bar 7 of 7 | "And we know every branch of the old program was exercised." |
-| 1:40–2:00 | LOANCALC: COBOL crashes (LOOP) | "This one surprised us: at 999 months, the loan program never finishes, because its counter wraps from 999 to zero." |
-| 2:00–2:20 | Necromancer's port tab, Test this port, Laid to rest | "Necromancer also raises a faithful port with exact decimals: zero ghosts. That's your safe starting point." |
-| 2:20–2:40 | The bones: requirements.md; repo .kiro folder | "And it writes the spec, in Kiro's EARS format, ready for the rewrite. Built in Kiro Web with a spec, property tests, steering, hooks and a COBOL-elder review agent." |
+| 0:00–0:20 | Title and the intro banner | "Banks still run COBOL written decades ago. When teams rewrite it, often with AI, the new code looks right but quietly gives different numbers." |
+| 0:20–0:40 | PAYROLL.CBL on the left, the AI port on the right | "Here's a 1979-style payroll program and an AI's JavaScript translation. It looks right." |
+| 0:40–1:15 | Click "Check a 1979 payroll program"; Haunted; zoom into the ghost cards | "Two thousand inputs through both: 947 disagree. Ghost one: COBOL cuts pay to the cent, the port rounds. Ghost two: GROSS-PAY only holds five digits, so COBOL silently turns 464,000 into 64,000. Each ghost is shrunk to the simplest input and explained." |
+| 1:15–1:30 | Coverage bar, 7 of 7 | "And every branch of the old program was exercised." |
+| 1:30–1:50 | Click "Now test Necromancer's port"; Laid to rest | "Necromancer also generates its own port that keeps COBOL's exact decimal rules. Zero disagreements, so that's a safe starting point for a rewrite." |
+| 1:50–2:15 | Click the LOANCALC.CBL gravestone, then Hold the séance; the hang ghost | "This one we didn't plan: at 999 months the loan program never finishes, because its month counter wraps from 999 back to zero." |
+| 2:15–2:40 | The bones (recovered spec); the repo's .kiro folder | "It also writes down what the old program does as a Kiro requirements file, ready for the rewrite. All of it was built in Kiro Web." |
 
 Use no copyrighted music.

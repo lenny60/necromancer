@@ -30,13 +30,13 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
    - Runs are reproducible from a seed, and execution happens in a Web Worker with a timeout.
 
 ### Try it in 30 seconds
-Open the app, keep `PAYROLL.CBL`, and click **Hold the séance**. The AI-style port disagrees on 947 of 2,000 inputs (seed 1), in two ways:
+Open the app and click **Check a 1979 payroll program**. The AI-style port disagrees on 947 of 2,000 inputs (seed 1), in two ways:
 - **Truncation:** COBOL cuts gross pay to the cent (0.90 h × 0.01 = 0.00); the port rounds to 0.01.
 - **Overflow:** `GROSS-PAY PIC 9(5)V99` turns 464,000.00 into 64,000.00; the port keeps 464,000.00.
 
 `SHIPRATE.CBL` adds a third kind: `ROUNDED` on exact decimals, which a float-based port can land on the wrong side of.
 
-Then open **Necromancer's port** and click **Test this port**: 0 of 2,000 disagree.
+Then click **Now test Necromancer's port**: 0 of 2,000 disagree.
 
 `LOANCALC.CBL` shows the best ghost: at 999 months the COBOL loop never ends, because `MONTH-NO PIC 999` wraps from 999 to 000.
 
@@ -55,43 +55,37 @@ node scripts/bundle.mjs          # dist/necromancer.html, runs from disk
 ```
 
 ## How Kiro was used
-Built in **Kiro Web**, spec first. Everything is committed in [`.kiro/`](.kiro).
+Only **Kiro Web** was used: one long session in Vibe mode, where I described what I wanted and Kiro wrote and tested the code and pushed it to GitHub. The Kiro configuration it produced is committed in [`.kiro/`](.kiro).
 
-**Spec** ([`.kiro/specs/necromancer/`](.kiro/specs/necromancer))
-- 6 EARS requirements.
-- A design with 5 numbered correctness properties, each linked to a requirement.
-- Tasks linked to both.
+**Spec** ([`.kiro/specs/necromancer/`](.kiro/specs/necromancer)): 6 EARS requirements, a design with 5 numbered correctness properties, and tasks linked to both. Here the code came first. The spec was written after the first working version, to record the design and turn "the generated port is faithful" into testable properties. My other Kiroween project from the same session, Gearwork, went spec first, and the property tests taken from its design caught two mistakes in the design itself.
 
-The key design decision came from the spec: the interpreter and the generated port **share one runtime**. The transpiler embeds `runtime.js` with `Function#toString`, which makes the raised port faithful by construction. That split also let the tests check control-flow translation (P1) separately from decimal arithmetic (P2, P3).
+The key design choice: the interpreter and the generated port share one runtime. The transpiler embeds `runtime.js` with `Function#toString`, so the generated port is faithful by construction, and the tests can check control-flow translation (P1) separately from decimal arithmetic (P2, P3).
 
 **Property-based testing** ([`test/pbt.js`](test/pbt.js), a zero-dependency seeded harness with shrinking)
-- P1: the raised port agrees with the interpreter for every sample and random seeds.
+- P1: the generated port agrees with the interpreter on every sample, for random seeds.
 - P2: storing into any PIC stays in range and never rounds without ROUNDED.
 - P3: decimal arithmetic is exact.
 - P4: generated inputs fit their PICs.
 - P5: shrinking keeps the failure and never adds digits.
 
-The product itself is property-based testing pointed at legacy code: the séance is a differential property test with PIC-aware generators and shrinking.
+All five passed on their first run, so in this project they guard against regressions rather than having caught bugs. The product itself is property-based testing pointed at legacy code: the séance is a differential test with PIC-aware generators and shrinking.
 
-**What testing changed during the build**
-- The first séance reported one overflow bug as three separate "ghosts", because later outputs inherited the first error. Grouping now uses the first failing output.
-- Float noise (`95.24999999999999`) was flagged as a difference. Comparison now happens at the COBOL field's scale, with the raw value still shown.
-- The loan sample surfaced a real legacy bug we hadn't planned: `PIC 999` loop counters wrap, so 999-month loans hang. It became the demo's best moment, and the reason the step limit exists.
+**What testing and review changed during the build**
+- **Running the samples by hand:** the loan program never finished at 999 months, because its `PIC 999` counter wraps from 999 to 000. That wasn't planned, and it became a demo case. A 1,000-input loan séance then took about 15 seconds, so each séance run now stops after 20,000 steps and is reported as a hang.
+- **Checking the séance in a real browser:** one overflow bug showed up as three separate ghosts, because later outputs inherited the first error. Ghosts are now grouped by the first output that goes wrong.
+- **Reading the generated spec:** it said "keep only its last 0 whole-number digits" for fields with no whole-number part, and it listed fields that are only MOVEd to as if they received arithmetic. Both were fixed.
 
-**Steering** ([`.kiro/steering/`](.kiro/steering))
-- `product.md` and `tech.md` are always included. They hold rules such as "never decide which side is the bug" and "never use floats for COBOL values".
-- `cobol-semantics.md` loads only for COBOL core and test files. It is the single table of truncation, rounding, overflow and loop rules that the interpreter, runtime and spec generator must agree on, and it lists where compilers differ.
+**Steering** ([`.kiro/steering/`](.kiro/steering)): `product.md` and `tech.md` (always included) hold rules such as "never decide which side is the bug" and "never use floats for COBOL values". `cobol-semantics.md` (included for COBOL core and test files) is the one table of truncation, rounding, overflow and loop rules that the interpreter, runtime and spec generator follow, including where compilers differ.
 
-**Hooks** ([`.kiro/hooks/necromancer.json`](.kiro/hooks/necromancer.json))
-- **Stop:** runs the tests and the submission checks. A failure makes the agent keep working.
-- **PreToolUse:** blocks adding `.kiro` to `.gitignore`.
-- **PostFileSave:** re-runs the tests when the COBOL core changes. A second hook asks the agent to update the semantics steering file whenever `runtime.js` changes.
+**Hooks** ([`.kiro/hooks/necromancer.json`](.kiro/hooks/necromancer.json)): a Stop hook that runs the tests and the submission checks, a PreToolUse guard that blocks adding `.kiro` to `.gitignore`, and two PostFileSave hooks for the COBOL core.
 
-**Custom agent** ([`.kiro/agents/cobol-elder.md`](.kiro/agents/cobol-elder.md)). A read-only reviewer playing a 30-year mainframe programmer. It compares each semantic choice with IBM Enterprise COBOL and GnuCOBOL, writes a small COBOL program to demonstrate it, and runs it through Necromancer.
+**Custom agent** ([`.kiro/agents/cobol-elder.md`](.kiro/agents/cobol-elder.md)): a read-only reviewer that compares each semantic choice with IBM Enterprise COBOL and GnuCOBOL.
 
-**Powers.** The Playwright Power drove a real browser to run the séance end to end and screenshot the results during the build.
+**What didn't run:** the session's workspace was the folder above this repo, so Kiro didn't load this repo's steering, hooks or custom agent during the build. Kiro wrote them for future sessions on the repo and ran the same test script by hand instead. The cobol-elder agent hasn't been run yet.
 
-**Constraint that shaped it.** The Kiro Web sandbox had no package registry and no COBOL compiler, so the reference implementation is an exact interpreter for a documented subset. It has no dependencies and runs in any browser.
+**Sub-agent and Powers:** Kiro's documentation agent confirmed the current file formats for hooks, custom agents, steering and specs, so the `.kiro` folder is valid for the IDE, the CLI and Web. The Playwright Power (MCP) drove a real browser to run the séance end to end and take screenshots.
+
+**Constraint that shaped it:** the sandbox was set to repository-only network access, so there was no package registry and no COBOL compiler. That is why the reference implementation is an exact interpreter for a documented subset, with no dependencies.
 
 ## Credits and disclosure
-All code was written during the Kiroween 2026 submission period. It uses no third-party libraries. The sample programs are original and written for this project. The test harness `test/pbt.js` was written earlier in the same submission period for the author's other entry, Gearwork. MIT licensed.
+All code was written during the Kiroween 2026 submission period. It uses no third-party libraries. The sample programs are original and written for this project. The test harness `test/pbt.js` was written earlier in the same submission period for the author's other Kiroween project, Gearwork. MIT licensed.
