@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Necromancer: raise legacy COBOL, and prove the new code still tells the truth</title>
+  <meta name="description" content="Paste a COBOL program. Necromancer writes its spec, raises a faithful JavaScript port, and holds a séance: thousands of inputs through both, every disagreement shown." />
+  <link rel="icon" href="assets/ghost.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <div class="fog" aria-hidden="true"></div>
+  <header class="top">
+    <div class="brand">
+      <img src="assets/ghost.svg" alt="" width="52" height="52" class="logo" />
+      <div>
+        <h1>Necromancer</h1>
+        <p class="tagline">Raise legacy COBOL from the dead, and prove the new code still tells the truth.</p>
+      </div>
+    </div>
+    <ol class="steps" aria-label="How it works">
+      <li><b>1</b> Paste COBOL</li>
+      <li><b>2</b> Get its spec and a faithful port</li>
+      <li><b>3</b> Hold a séance: run both on thousands of inputs</li>
+    </ol>
+  </header>
+
+  <section class="graves" aria-label="Sample programs">
+    <span class="muted small">Dig up a sample:</span>
+    <div id="samples" class="grave-row"></div>
+  </section>
+
+  <main class="grid">
+    <section class="card crypt" aria-labelledby="crypt-h">
+      <div class="card-head">
+        <h2 id="crypt-h">The crypt <span class="muted">· COBOL</span></h2>
+        <span id="parse-status" class="status small" role="status"></span>
+      </div>
+      <textarea id="cobol" class="code" spellcheck="false" aria-label="COBOL source" wrap="off"></textarea>
+      <p class="muted small">Supported: numeric and text PIC fields, 88 levels, MOVE, ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE, IF, EVALUATE, PERFORM (THRU, TIMES, UNTIL, VARYING), ACCEPT, DISPLAY, ON SIZE ERROR. ACCEPT marks inputs; DISPLAY marks outputs.</p>
+    </section>
+
+    <section class="card living" aria-labelledby="living-h">
+      <div class="card-head">
+        <h2 id="living-h">The living <span class="muted">· JavaScript</span></h2>
+        <div class="tabs" role="tablist">
+          <button id="tab-port" role="tab" class="tab" aria-selected="true" aria-controls="pane-port">Port under test</button>
+          <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Necromancer's port</button>
+        </div>
+      </div>
+      <div id="pane-port" role="tabpanel" aria-labelledby="tab-port">
+        <textarea id="port" class="code" spellcheck="false" aria-label="JavaScript port under test" wrap="off"></textarea>
+        <p class="muted small">Define <code>function port(input)</code>. It receives the ACCEPTed fields in camelCase and returns the DISPLAYed fields. Paste your team's rewrite here, or an AI's.</p>
+      </div>
+      <div id="pane-raised" role="tabpanel" aria-labelledby="tab-raised" hidden>
+        <textarea id="raised" class="code" spellcheck="false" aria-label="Generated JavaScript port" readonly wrap="off"></textarea>
+        <div class="row">
+          <button id="btn-use-raised" class="btn" type="button">Test this port</button>
+          <button id="btn-download-raised" class="btn" type="button">Download .js</button>
+          <span class="muted small">Exact decimals with the original PIC rules, so it gives COBOL's answers, surprises included.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="altar" aria-label="Run the check">
+    <button id="btn-seance" class="btn big" type="button">Hold the séance</button>
+    <label class="inline">Inputs
+      <select id="cases">
+        <option value="500">500</option>
+        <option value="2000" selected>2,000</option>
+        <option value="10000">10,000</option>
+      </select>
+    </label>
+    <label class="inline">Seed <input id="seed" type="number" value="1" min="1" step="1" /></label>
+    <span id="progress" class="muted small" aria-live="polite"></span>
+  </section>
+
+  <section id="results" class="card results" aria-live="polite" hidden>
+    <div id="verdict" class="verdict"></div>
+    <div id="coverage" class="coverage"></div>
+    <div id="ghosts" class="ghosts"></div>
+  </section>
+
+  <section class="card spec" aria-labelledby="spec-h">
+    <div class="card-head">
+      <h2 id="spec-h">The bones <span class="muted">· recovered spec (Kiro requirements.md)</span></h2>
+      <div class="row">
+        <button id="btn-copy-spec" class="btn" type="button">Copy</button>
+        <button id="btn-download-spec" class="btn" type="button">Download requirements.md</button>
+      </div>
+    </div>
+    <div id="spec" class="md"></div>
+  </section>
+
+  <footer class="foot small muted">
+    Built for Kiroween 2026 with Kiro. Runs entirely in your browser: no server, no upload, no tracking.
+    <a href="https://github.com/lenny60/necromancer">Source (MIT)</a>
+  </footer>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

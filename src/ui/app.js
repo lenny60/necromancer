@@ -1,0 +1,219 @@
+// Necromancer UI. Parsing, spec and transpiling run on the main thread (fast);
+// the séance runs in a Web Worker so a bad port can't hang the page.
+import { parseProgram } from '../cobol/parser.js';
+import { generateSpec } from '../cobol/spec.js';
+import { transpile } from '../cobol/transpile.js';
+import { SAMPLES } from '../samples.js';
+
+const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const cobolEl = /** @type {HTMLTextAreaElement} */ ($('cobol'));
+const portEl = /** @type {HTMLTextAreaElement} */ ($('port'));
+const raisedEl = /** @type {HTMLTextAreaElement} */ ($('raised'));
+
+const state = {
+  sample: SAMPLES[0].id,
+  /** @type {import('../cobol/parser.js').Program | null} */ program: null,
+  spec: '',
+  /** @type {Worker | null} */ worker: null,
+};
+
+const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Tiny markdown renderer for the generated spec (headings, lists, bold, italics, code). @param {string} md */
+function renderMarkdown(md) {
+  const inline = (/** @type {string} */ s) => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|\s)_([^_]+)_(?=\s|$|\.)/g, '$1<em>$2</em>')
+    .replace(/\b(WHEN|WHILE|THE SYSTEM SHALL)\b/g, '<span class="ears">$1</span>');
+  /** @type {string[]} */ const html = [];
+  /** @type {string | null} */ let list = null;
+  const close = () => { if (list) { html.push(`</${list}>`); list = null; } };
+  for (const line of md.split('\n')) {
+    let m;
+    if ((m = /^(#{1,3}) (.*)$/.exec(line))) { close(); const n = m[1].length; html.push(`<h${n}>${inline(m[2])}</h${n}>`); }
+    else if ((m = /^\d+\. (.*)$/.exec(line))) { if (list !== 'ol') { close(); html.push('<ol>'); list = 'ol'; } html.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = /^- (.*)$/.exec(line))) { if (list !== 'ul') { close(); html.push('<ul>'); list = 'ul'; } html.push(`<li>${inline(m[1])}</li>`); }
+    else if (line.trim() === '') close();
+    else { close(); html.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return html.join('\n');
+}
+
+function renderSamples() {
+  const box = $('samples');
+  box.replaceChildren();
+  for (const s of SAMPLES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'grave';
+    b.setAttribute('aria-pressed', String(state.sample === s.id));
+    b.title = s.blurb;
+    b.innerHTML = `<span class="rip">R.I.P.</span><span class="gname">${esc(s.title)}</span><span class="gyear">${esc(s.era)}</span>`;
+    b.addEventListener('click', () => loadSample(s.id));
+    box.appendChild(b);
+  }
+}
+
+/** @param {string} id */
+function loadSample(id) {
+  const s = SAMPLES.find((x) => x.id === id);
+  if (!s) return;
+  state.sample = id;
+  cobolEl.value = s.cobol;
+  portEl.value = s.port;
+  renderSamples();
+  selectTab('port');
+  $('results').hidden = true;
+  analyse();
+}
+
+function analyse() {
+  const status = $('parse-status');
+  try {
+    const p = parseProgram(cobolEl.value);
+    state.program = p;
+    status.className = 'status small ok';
+    status.textContent = `${p.name}: ${p.accepts.length} input${p.accepts.length === 1 ? '' : 's'}, ${p.outputs.length} output${p.outputs.length === 1 ? '' : 's'}, ${p.branches.length} branches`;
+    state.spec = generateSpec(p);
+    $('spec').innerHTML = renderMarkdown(state.spec);
+    raisedEl.value = transpile(p);
+    /** @type {HTMLButtonElement} */ ($('btn-seance')).disabled = false;
+    if (!p.accepts.length || !p.outputs.length) {
+      status.className = 'status small bad';
+      status.textContent = 'Add ACCEPT statements for inputs and DISPLAY statements for outputs so there is something to compare.';
+    }
+  } catch (e) {
+    state.program = null;
+    status.className = 'status small bad';
+    status.textContent = e instanceof Error ? e.message : String(e);
+    /** @type {HTMLButtonElement} */ ($('btn-seance')).disabled = true;
+  }
+}
+
+/** @param {'port' | 'raised'} which */
+function selectTab(which) {
+  $('tab-port').setAttribute('aria-selected', String(which === 'port'));
+  $('tab-raised').setAttribute('aria-selected', String(which === 'raised'));
+  $('pane-port').hidden = which !== 'port';
+  $('pane-raised').hidden = which !== 'raised';
+}
+
+/** @param {string} name @param {string} text @param {string} type */
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const KIND_TITLES = /** @type {Record<string, string>} */ ({
+  'last-digit': 'Off by one in the last digit',
+  overflow: 'COBOL dropped the leading digits',
+  sign: 'COBOL dropped the minus sign',
+  'abend-cobol': 'The old program crashes or hangs',
+  'abend-port': 'The port throws',
+  missing: 'The port forgot an output',
+  other: 'A different answer',
+});
+
+function holdSeance() {
+  if (!state.program) return;
+  if (state.worker) state.worker.terminate();
+  const btn = /** @type {HTMLButtonElement} */ ($('btn-seance'));
+  const progress = $('progress');
+  btn.disabled = true;
+  btn.textContent = 'Summoning…';
+  const cases = Number(/** @type {HTMLSelectElement} */ ($('cases')).value);
+  const seed = Number(/** @type {HTMLInputElement} */ ($('seed')).value) || 1;
+  // The single-file build provides a blob URL for an inlined worker.
+  const inlined = /** @type {any} */ (globalThis).NECROMANCER_WORKER_URL;
+  const worker = inlined ? new Worker(inlined) : new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  state.worker = worker;
+  const port = $('pane-raised').hidden ? portEl.value : raisedEl.value;
+  const finish = () => {
+    clearTimeout(timer);
+    worker.terminate();
+    state.worker = null;
+    btn.disabled = false;
+    btn.textContent = 'Hold the séance';
+  };
+  const timer = setTimeout(() => {
+    finish();
+    progress.textContent = 'Stopped after 60 seconds. The port may contain an infinite loop.';
+  }, 60000);
+  worker.onmessage = (ev) => {
+    const msg = ev.data;
+    if (msg.type === 'progress') progress.textContent = `${msg.done.toLocaleString('en-US')} of ${msg.total.toLocaleString('en-US')} inputs…`;
+    else if (msg.type === 'error') { finish(); progress.textContent = ''; showError(msg.message); }
+    else if (msg.type === 'done') { finish(); progress.textContent = `Seed ${msg.report.seed}, ${msg.report.ms.toLocaleString('en-US')} ms.`; showReport(msg.report, msg.labels); }
+  };
+  worker.onerror = (ev) => { finish(); showError(ev.message || 'The séance worker failed to start.'); };
+  worker.postMessage({ cobol: cobolEl.value, port, cases, seed });
+}
+
+/** @param {string} message */
+function showError(message) {
+  $('results').hidden = false;
+  $('verdict').className = 'verdict haunted';
+  $('verdict').innerHTML = `<div><h3>The séance failed</h3><p>${esc(message)}</p></div>`;
+  $('coverage').replaceChildren();
+  $('ghosts').replaceChildren();
+}
+
+/** @param {any} r @param {Record<string, string>} labels */
+function showReport(r, labels) {
+  $('results').hidden = false;
+  const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
+  const verdict = $('verdict');
+  if (r.mismatches === 0) {
+    verdict.className = 'verdict rest';
+    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave COBOL's answer on all ${fmt(r.cases)} inputs.</p></div>`;
+  } else {
+    verdict.className = 'verdict haunted';
+    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>${fmt(r.mismatches)} of ${fmt(r.cases)} inputs disagree, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each ghost below is shrunk to the simplest input that shows it.</p></div>`;
+  }
+  const cov = r.coverage;
+  const pct = cov.total ? Math.round((cov.hit / cov.total) * 100) : 100;
+  $('coverage').innerHTML = `<div class="small"><b>Branches of the old program exercised:</b> ${cov.hit} of ${cov.total}</div><div class="bar"><div style="width:${pct}%"></div></div>${cov.missed.length ? `<ul>${cov.missed.map((/** @type {any} */ m) => `<li>Never reached: ${esc(m.label)}</li>`).join('')}</ul>` : ''}`;
+  const box = $('ghosts');
+  box.replaceChildren();
+  r.ghosts.forEach((/** @type {any} */ g, /** @type {number} */ i) => {
+    const d0 = g.shrunk.diffs[0] ?? g.example.diffs[0];
+    const card = document.createElement('article');
+    card.className = 'ghost';
+    const inputs = Object.entries(g.shrunk.input).map(([k, v]) => `${labels[k] ?? k} = ${JSON.stringify(v)}`).join(', ');
+    const rows = g.shrunk.diffs.map((/** @type {any} */ d) => `<tr><td>${esc(d.cobolName)}</td><td class="cob">${esc(d.cobol)}</td><td class="prt">${esc(d.port)}</td></tr>`).join('');
+    card.innerHTML = `
+      <div class="ghost-head"><h4>Ghost ${i + 1}: ${esc(KIND_TITLES[d0?.kind] ?? 'A different answer')}</h4><span class="count">${fmt(g.count)} input${g.count === 1 ? '' : 's'}</span></div>
+      <p>${esc(d0?.why ?? '')}</p>
+      <div class="inputs">${esc(inputs)}</div>
+      <table><thead><tr><th>Field</th><th>COBOL says</th><th>Port says</th></tr></thead><tbody>${rows}</tbody></table>`;
+    box.appendChild(card);
+  });
+  $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+function boot() {
+  let t = 0;
+  cobolEl.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(analyse, 250); });
+  $('tab-port').addEventListener('click', () => selectTab('port'));
+  $('tab-raised').addEventListener('click', () => selectTab('raised'));
+  $('btn-use-raised').addEventListener('click', () => { selectTab('raised'); holdSeance(); });
+  $('btn-download-raised').addEventListener('click', () => download(`${(state.program?.name ?? 'program').toLowerCase()}.js`, raisedEl.value, 'text/javascript'));
+  $('btn-download-spec').addEventListener('click', () => download('requirements.md', state.spec, 'text/markdown'));
+  $('btn-copy-spec').addEventListener('click', async () => {
+    const b = $('btn-copy-spec');
+    try { await navigator.clipboard.writeText(state.spec); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+  });
+  $('btn-seance').addEventListener('click', holdSeance);
+  loadSample(SAMPLES[0].id);
+}
+
+boot();

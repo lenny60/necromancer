@@ -1,0 +1,15 @@
+{
+  "name": "necromancer",
+  "version": "1.0.0",
+  "description": "Raise legacy COBOL from the dead: recover its spec, generate a faithful JavaScript port, and differential-test any rewrite against the original.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "typecheck": "tsc -p jsconfig.json",
+    "bundle": "node scripts/bundle.mjs",
+    "verify": "bash scripts/hooks/verify.sh"
+  },
+  "engines": { "node": ">=20" }
+}

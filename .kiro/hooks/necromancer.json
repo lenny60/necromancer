@@ -1,0 +1,33 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify before the agent says done",
+      "description": "Runs tests and the Kiroween submission checks when the agent ends a turn. Exit 1 sends failures back to the agent so it keeps working.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "bash scripts/hooks/verify.sh" },
+      "timeout": 300
+    },
+    {
+      "name": "Never hide .kiro from git",
+      "description": "Blocks shell commands that would add .kiro to .gitignore, which would disqualify the entry.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "bash scripts/hooks/guard-kiro.sh" }
+    },
+    {
+      "name": "Semantics change needs steering update",
+      "description": "When the runtime changes, ask the agent to keep cobol-semantics.md and the generated spec's assumptions in sync.",
+      "trigger": "PostFileSave",
+      "matcher": "src/cobol/runtime\\.js$",
+      "action": { "type": "agent", "prompt": "runtime.js changed. Check .kiro/steering/cobol-semantics.md and the 'Decimal behavior a rewrite must keep' section in src/cobol/spec.js still describe it. Update them if not, and say what changed." }
+    },
+    {
+      "name": "Run tests when COBOL core changes",
+      "trigger": "PostFileSave",
+      "matcher": "src/cobol/.*\\.js$",
+      "action": { "type": "command", "command": "npm test --silent 2>&1 | tail -12" },
+      "timeout": 300
+    }
+  ]
+}
