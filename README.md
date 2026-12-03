@@ -30,10 +30,11 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
    - Runs are reproducible from a seed, and execution happens in a Web Worker with a timeout.
 
 ### Try it in 30 seconds
-Open the app, keep `PAYROLL.CBL`, and click **Hold the séance**. The AI-style port disagrees on about half the inputs:
+Open the app, keep `PAYROLL.CBL`, and click **Hold the séance**. The AI-style port disagrees on 947 of 2,000 inputs (seed 1), in two ways:
 - **Truncation:** COBOL cuts gross pay to the cent (0.90 h × 0.01 = 0.00); the port rounds to 0.01.
 - **Overflow:** `GROSS-PAY PIC 9(5)V99` turns 464,000.00 into 64,000.00; the port keeps 464,000.00.
-- **ROUNDED vs float:** 294.085 rounds to 294.09 in COBOL and 294.08 in the port.
+
+`SHIPRATE.CBL` adds a third kind: `ROUNDED` on exact decimals, which a float-based port can land on the wrong side of.
 
 Then open **Necromancer's port** and click **Test this port**: 0 of 2,000 disagree.
 
