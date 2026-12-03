@@ -49,6 +49,18 @@ code { font-family: var(--mono); color: var(--candle); }
 .steps li { font-size: 0.85rem; color: var(--mist); border: 1px solid var(--moss); border-radius: 999px; padding: 0.25rem 0.7rem 0.25rem 0.3rem; display: flex; align-items: center; gap: 0.4rem; }
 .steps b { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--ecto-dim); color: var(--ecto); font-family: var(--mono); font-size: 0.75rem; }
 
+.hero {
+  display: flex; gap: 1.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  margin: 0.6rem clamp(1rem, 3vw, 2rem); padding: 1.2rem 1.4rem; border-radius: var(--r);
+  border: 1px solid rgba(124, 240, 184, 0.35);
+  background: linear-gradient(120deg, rgba(124, 240, 184, 0.10), rgba(17, 22, 29, 0.9) 60%);
+}
+.hero-text { flex: 1 1 520px; }
+.hero h2 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); color: var(--bone); margin-bottom: 0.4rem; }
+.hero p { margin: 0; color: var(--mist); max-width: 75ch; }
+.hero-cta { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.verdict .next { margin-left: auto; }
+
 .graves { display: flex; align-items: flex-end; gap: 0.8rem; flex-wrap: wrap; padding: 0.6rem clamp(1rem, 3vw, 2rem); }
 .grave-row { display: flex; gap: 0.7rem; flex-wrap: wrap; }
 .grave {

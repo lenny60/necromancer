@@ -171,12 +171,21 @@ function showReport(r, labels) {
   $('results').hidden = false;
   const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
   const verdict = $('verdict');
+  const testedRaised = !$('pane-raised').hidden;
   if (r.mismatches === 0) {
     verdict.className = 'verdict rest';
-    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave COBOL's answer on all ${fmt(r.cases)} inputs.</p></div>`;
+    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave the old program's answer on all ${fmt(r.cases)} inputs.${testedRaised ? ' This is the port Necromancer generated: it keeps COBOL\'s exact decimal rules, so it is a safe starting point for a rewrite.' : ''}</p></div>`;
   } else {
     verdict.className = 'verdict haunted';
-    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>${fmt(r.mismatches)} of ${fmt(r.cases)} inputs disagree, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each ghost below is shrunk to the simplest input that shows it.</p></div>`;
+    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>The new code gives a different answer from the old program on ${fmt(r.mismatches)} of ${fmt(r.cases)} inputs, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each card below ("ghost") shows the simplest input that triggers it and explains why.</p></div>`;
+    if (!testedRaised) {
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'btn next';
+      next.textContent = "Now test Necromancer's port";
+      next.addEventListener('click', () => { selectTab('raised'); holdSeance(); });
+      verdict.appendChild(next);
+    }
   }
   const cov = r.coverage;
   const pct = cov.total ? Math.round((cov.hit / cov.total) * 100) : 100;
@@ -213,6 +222,7 @@ function boot() {
     setTimeout(() => { b.textContent = 'Copy'; }, 1500);
   });
   $('btn-seance').addEventListener('click', holdSeance);
+  $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance(); });
   loadSample(SAMPLES[0].id);
 }
 
