@@ -20,18 +20,18 @@
   <main id="top">
     <section class="hero shell" aria-labelledby="hero-h">
       <div class="hero-copy">
-        <p class="eyebrow">Legacy equivalence lab</p>
-        <h1 id="hero-h">The rewrite looks right.<br><em>Does it behave right?</em></h1>
-        <p class="lede">Necromancer runs old COBOL and its modern replacement on the same thousands of inputs, then shrinks every disagreement to the smallest case that proves it.</p>
+        <p class="eyebrow">COBOL rewrite checker</p>
+        <h1 id="hero-h">Old code. New code.<br><em>Same answers?</em></h1>
+        <p class="lede">COBOL is an old programming language still used for payroll, banking and insurance. When that code is rewritten, Necromancer finds the exact inputs where the new program changes the result.</p>
         <div class="hero-actions">
-          <button id="btn-hero" class="btn primary" type="button">Audit the sample rewrite</button>
-          <button id="btn-jump-lab" class="btn quiet" type="button">Try one payroll case</button>
-          <button id="btn-open-workbench" class="btn quiet" type="button">Paste your own COBOL</button>
+          <button id="btn-hero" class="btn primary" type="button">See it catch two bugs</button>
+          <button id="btn-jump-lab" class="btn quiet" type="button">Change the numbers yourself</button>
+          <button id="btn-open-workbench" class="btn quiet" type="button">Test your own program</button>
         </div>
         <ul class="proof-points" aria-label="Product guarantees">
-          <li>No upload. Your code stays in the browser.</li>
-          <li>Exact decimal arithmetic, not JavaScript floats.</li>
-          <li>Reproducible tests with branch coverage.</li>
+          <li>Runs the old and new program on identical inputs.</li>
+          <li>Explains why an answer changed.</li>
+          <li>Keeps source code inside your browser.</li>
         </ul>
       </div>
       <div class="hero-evidence" aria-label="Example disagreement">
@@ -49,11 +49,21 @@
       </div>
     </section>
 
+    <section class="plain-explainer shell" aria-labelledby="plain-h">
+      <div class="plain-title"><p class="eyebrow">What did I build?</p><h2 id="plain-h">A lie detector for rewritten software</h2><p>Translation is not enough. The replacement has to produce the same business results.</p></div>
+      <ol class="plain-steps">
+        <li><span>1</span><div><strong>Start with old COBOL</strong><p>The original program is the behavior we need to preserve.</p></div></li>
+        <li><span>2</span><div><strong>Add its modern rewrite</strong><p>For example, JavaScript written by a developer or an AI assistant.</p></div></li>
+        <li><span>3</span><div><strong>Run the same inputs through both</strong><p>Necromancer reports and explains every changed answer.</p></div></li>
+      </ol>
+      <div class="judge-path"><b>45-second judge path</b><span>Click “See it catch two bugs”</span><span>Inspect the two differences</span><span>Click “Test matching baseline”</span></div>
+    </section>
+
     <section id="case-lab" class="case-lab shell" aria-labelledby="case-h">
       <div class="section-intro">
-        <p class="eyebrow">Try it yourself</p>
-        <h2 id="case-h">One payroll case, two programs</h2>
-        <p>This is the guided demo: change the inputs and compare one run immediately. To test a real program, use <button id="btn-inline-workbench" class="text-button" type="button">the full COBOL workbench</button> below.</p>
+        <p class="eyebrow">Change one input</p>
+        <h2 id="case-h">Can one test prove a rewrite is safe?</h2>
+        <p>No. An ordinary paycheck can match while an edge case fails. Change the values, compare one run, then use the full comparison to search thousands.</p>
       </div>
       <div class="case-controls">
         <label>Hours worked <input id="case-hours" type="number" min="0" max="999.99" step="0.01" value="0.90" /></label>
@@ -102,7 +112,7 @@
               <div><span class="file-kind">Replacement</span><h2 id="living-h">JavaScript port</h2></div>
               <div class="editor-tools"><label class="file-button">Load .js<input id="port-file" type="file" accept=".js,.mjs,text/javascript,text/plain" /></label><div class="tabs" role="tablist">
                 <button id="tab-port" role="tab" class="tab" aria-selected="true" aria-controls="pane-port">Port under test</button>
-                <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Generated port</button>
+                <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Matching baseline</button>
               </div></div>
             </div>
             <div id="pane-port" role="tabpanel" aria-labelledby="tab-port">
@@ -111,7 +121,7 @@
             <div id="pane-raised" role="tabpanel" aria-labelledby="tab-raised" hidden>
               <textarea id="raised" class="code" spellcheck="false" aria-label="Generated JavaScript port" readonly wrap="off"></textarea>
               <div class="row">
-                <button id="btn-use-raised" class="btn" type="button">Test generated port</button>
+                <button id="btn-use-raised" class="btn" type="button">Test matching baseline</button>
                 <button id="btn-download-raised" class="btn quiet" type="button">Download .js</button>
               </div>
             </div>
@@ -133,10 +143,10 @@
         </details>
 
         <section class="audit-bar" aria-label="Run a differential test">
-          <div><p class="eyebrow">Differential audit</p><strong>Run both programs on the same inputs</strong></div>
+          <div><p class="eyebrow">Full behavior comparison</p><strong>Search thousands of inputs for changed answers</strong></div>
           <label>Cases <select id="cases"><option value="500">500</option><option value="2000" selected>2,000</option><option value="10000">10,000</option></select></label>
           <label>Seed <input id="seed" type="number" value="1" min="1" step="1" /></label>
-          <button id="btn-seance" class="btn primary" type="button">Run audit</button>
+          <button id="btn-seance" class="btn primary" type="button">Run full comparison</button>
           <button id="btn-bundle" class="btn quiet" type="button">Download migration bundle</button>
           <span id="progress" class="muted small" aria-live="polite"></span>
         </section>

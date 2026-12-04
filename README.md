@@ -10,7 +10,7 @@ Built for **Kiroween 2026** (Resurrection category) with Kiro.
 - **Offline single file:** https://lenny60.github.io/necromancer/necromancer-offline.html
 - **Demo video:** _add YouTube link_
 
-![Necromancer compares one payroll case in the old COBOL and its JavaScript rewrite](docs/images/case-lab.png)
+![Necromancer explains its purpose before showing any code](docs/images/hero.png)
 
 ## Why this matters
 This is an established modernization risk, not a made-up hackathon problem. [IBM's migration guidance](https://www.ibm.com/docs/en/cobol-zos/6.4?topic=6-changes-enterprise-cobol-5) recommends regression testing because programs can produce different results after compiler migration. [AWS Transform for mainframe](https://aws.amazon.com/blogs/migration-and-modernization/accelerating-mainframe-modernization-testing-with-aws-transform/) now includes automated functional testing, and published work on [automated validation of COBOL transformations](https://arxiv.org/abs/2506.10999) treats semantic equivalence as a separate problem from translating the syntax.
@@ -48,11 +48,11 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
    - Runs are reproducible from a seed, and execution happens in a Web Worker with a timeout.
 
 ### Try it in 30 seconds
-1. Change the numbers in **One payroll case, two programs**. The ordinary paycheck passes; the one-cent and overflow presets expose different behavior immediately.
-2. Click **Audit the sample rewrite**. Necromancer runs 2,000 cases and finds 947 disagreements (seed 1), grouped into two root causes:
+1. Change the numbers in **Can one test prove a rewrite is safe?** The ordinary paycheck passes; the one-cent and overflow presets expose different behavior immediately.
+2. Click **See it catch two bugs**. Necromancer runs 2,000 cases and finds 947 changed answers (seed 1), grouped into two root causes:
    - **Truncation:** COBOL cuts gross pay to the cent (0.90 h × 0.01 = 0.00); the port rounds to 0.01.
    - **Overflow:** `GROSS-PAY PIC 9(5)V99` turns 464,000.00 into 64,000.00; the port keeps 464,000.00.
-3. Click **Test generated port**. The generated port has 0 disagreements on those 2,000 inputs.
+3. Click **Test matching baseline**. Necromancer's generated baseline has 0 changed answers on those 2,000 inputs.
 4. Open the migration workbench to paste your own COBOL and JavaScript rewrite.
 
 ![The differential audit groups 947 disagreements into two explained root causes](docs/images/audit-results.png)

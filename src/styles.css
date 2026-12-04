@@ -69,6 +69,21 @@ a { color: var(--green); text-underline-offset: 3px; }
 .evidence-note { margin: 0; padding: 15px 18px; border-top: 1px solid var(--line); color: #c4cbd0; font-size: 0.84rem; }
 .evidence-note b { color: var(--amber); }
 
+.plain-explainer { padding-block: 58px; border-block: 1px solid var(--quiet-line); }
+.plain-title { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(360px, 1.2fr); gap: 20px 60px; align-items: end; }
+.plain-title .eyebrow { grid-column: 1 / -1; }
+.plain-title h2 { margin: 0; font: 400 clamp(2rem, 3.5vw, 3.3rem)/1 var(--serif); letter-spacing: -0.035em; }
+.plain-title > p:last-child { margin: 0; color: var(--muted); }
+.plain-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 38px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); }
+.plain-steps li { display: flex; gap: 14px; padding: 22px; }
+.plain-steps li + li { border-left: 1px solid var(--line); }
+.plain-steps li > span { color: var(--green); font: 0.75rem/1 var(--mono); }
+.plain-steps strong { display: block; margin-bottom: 8px; }
+.plain-steps p { margin: 0; color: var(--muted); font-size: 0.84rem; }
+.judge-path { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; color: var(--muted); font-size: 0.76rem; }
+.judge-path b { color: var(--amber); }
+.judge-path span + span::before { content: "→"; margin-right: 10px; color: var(--line); }
+
 .case-lab { padding-block: 70px; border-top: 1px solid var(--quiet-line); }
 .section-intro { max-width: 760px; }
 .section-intro h2 { margin: 0; font: 400 clamp(2.2rem, 4vw, 3.4rem)/1 var(--serif); letter-spacing: -0.035em; }
@@ -175,7 +190,8 @@ body.is-auditing .audit-bar { border-color: var(--green); }
 .verdict .big-num { min-width: 4ch; font: 700 2.3rem/1 var(--mono); }
 .verdict-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .verdict-actions .btn { white-space: nowrap; }
-.verdict h3 { margin: 0; font: 400 1.5rem/1 var(--serif); }
+.verdict h3 { margin: 4px 0 0; font: 400 1.5rem/1 var(--serif); }
+.result-theme { color: var(--muted); font: 0.65rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
 .verdict.haunted h3 { color: var(--red); }
 .verdict.rest h3 { color: var(--green); }
 .verdict p { margin: 5px 0 0; color: var(--muted); }
@@ -187,6 +203,7 @@ body.is-auditing .audit-bar { border-color: var(--green); }
 .ghost { padding: 18px; border: 1px solid var(--line); border-top: 3px solid var(--red); background: var(--panel); }
 .ghost-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .ghost h4 { margin: 0; font: 400 1.2rem/1.2 var(--serif); color: var(--amber); }
+.ghost h4 > span { display: block; margin-bottom: 6px; color: var(--muted); font: 0.63rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
 .ghost .count { color: var(--red); font: 0.7rem/1 var(--mono); white-space: nowrap; }
 .ghost p { color: #c6ccd0; font-size: 0.88rem; }
 .ghost .inputs { padding: 9px 10px; background: #080a0d; color: var(--text); font: 0.72rem/1.5 var(--mono); overflow-wrap: anywhere; }
@@ -215,6 +232,10 @@ body.is-auditing .audit-bar { border-color: var(--green); }
   .hero { grid-template-columns: 1fr; min-height: auto; padding-block: 52px; gap: 35px; }
   .hero h1 { font-size: clamp(3rem, 12vw, 5rem); }
   .case-controls { grid-template-columns: 1fr 1fr; }
+  .plain-title { grid-template-columns: 1fr; }
+  .plain-title .eyebrow { grid-column: auto; }
+  .plain-steps { grid-template-columns: 1fr; }
+  .plain-steps li + li { border-left: 0; border-top: 1px solid var(--line); }
   .case-result { grid-template-columns: 1fr; }
   .case-verdict { border: 0; border-block: 1px solid var(--line); }
   .process { grid-template-columns: 1fr; }
@@ -235,6 +256,8 @@ body.is-auditing .audit-bar { border-color: var(--green); }
   .hero h1 { font-size: 2.85rem; }
   .hero-actions .btn { width: 100%; }
   .proof-points { display: grid; }
+  .judge-path { align-items: flex-start; flex-direction: column; }
+  .judge-path span + span::before { content: "↓"; }
   .case-controls { grid-template-columns: 1fr; }
   .case-controls .btn { width: 100%; }
   .workbench > summary, .spec > summary { align-items: flex-start; flex-direction: column; }

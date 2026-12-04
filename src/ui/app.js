@@ -234,7 +234,7 @@ function holdSeance() {
   const btn = /** @type {HTMLButtonElement} */ ($('btn-seance'));
   const progress = $('progress');
   btn.disabled = true;
-  btn.textContent = 'Auditing…';
+  btn.textContent = 'Comparing…';
   document.body.classList.add('is-auditing');
   const cases = Number(/** @type {HTMLSelectElement} */ ($('cases')).value);
   const seed = Number(/** @type {HTMLInputElement} */ ($('seed')).value) || 1;
@@ -248,7 +248,7 @@ function holdSeance() {
     worker.terminate();
     state.worker = null;
     btn.disabled = false;
-    btn.textContent = 'Run audit';
+    btn.textContent = 'Run full comparison';
     document.body.classList.remove('is-auditing');
   };
   const timer = setTimeout(() => {
@@ -313,15 +313,15 @@ function showReport(r, labels) {
   const testedRaised = !$('pane-raised').hidden;
   if (r.mismatches === 0) {
     verdict.className = 'verdict rest';
-    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave the old program's answer on all ${fmt(r.cases)} inputs.${testedRaised ? ' This is the port Necromancer generated: it keeps COBOL\'s exact decimal rules, so it is a safe starting point for a rewrite.' : ''}</p></div><div class="verdict-actions"></div>`;
+    verdict.innerHTML = `<div class="big-num">0</div><div><span class="result-theme">Laid to rest</span><h3>No changed answers found in this run</h3><p>The replacement matched the old program on all ${fmt(r.cases)} generated inputs.${testedRaised ? ' This is Necromancer\'s matching baseline: it keeps the modeled COBOL decimal rules and gives the team a safer starting point.' : ''} This is strong test evidence, not formal proof.</p></div><div class="verdict-actions"></div>`;
   } else {
     verdict.className = 'verdict haunted';
-    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>The new code gives a different answer from the old program on ${fmt(r.mismatches)} of ${fmt(r.cases)} inputs, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each card below ("ghost") shows the simplest input that triggers it and explains why.</p></div><div class="verdict-actions"></div>`;
+    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><span class="result-theme">Haunted</span><h3>The rewrite changed the answer</h3><p>${fmt(r.mismatches)} of ${fmt(r.cases)} generated inputs produced different outputs. Necromancer grouped those failures into ${r.ghosts.length} root cause${r.ghosts.length === 1 ? '' : 's'} and reduced each to a small example.</p></div><div class="verdict-actions"></div>`;
     if (!testedRaised) {
       const next = document.createElement('button');
       next.type = 'button';
       next.className = 'btn';
-      next.textContent = "Test generated port";
+      next.textContent = "Test matching baseline";
       next.addEventListener('click', () => { selectTab('raised'); holdSeance(); });
       verdict.querySelector('.verdict-actions')?.appendChild(next);
     }
@@ -344,7 +344,7 @@ function showReport(r, labels) {
     const inputs = Object.entries(g.shrunk.input).map(([k, v]) => `${labels[k] ?? k} = ${JSON.stringify(v)}`).join(', ');
     const rows = g.shrunk.diffs.map((/** @type {any} */ d) => `<tr><td>${esc(d.cobolName)}</td><td class="cob">${esc(d.cobol)}</td><td class="prt">${esc(d.port)}</td></tr>`).join('');
     card.innerHTML = `
-      <div class="ghost-head"><h4>Ghost ${i + 1}: ${esc(KIND_TITLES[d0?.kind] ?? 'A different answer')}</h4><span class="count">${fmt(g.count)} input${g.count === 1 ? '' : 's'}</span></div>
+      <div class="ghost-head"><h4><span>Difference ${i + 1}</span>${esc(KIND_TITLES[d0?.kind] ?? 'A different answer')}</h4><span class="count">${fmt(g.count)} failing input${g.count === 1 ? '' : 's'}</span></div>
       <p>${esc(d0?.why ?? '')}</p>
       <div class="inputs">${esc(inputs)}</div>
       <table><thead><tr><th>Field</th><th>COBOL says</th><th>Port says</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -437,7 +437,7 @@ function boot() {
   $('btn-seance').addEventListener('click', holdSeance);
   $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance(); });
   $('btn-jump-lab').addEventListener('click', () => $('case-lab').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
-  for (const id of ['btn-open-workbench', 'btn-top-workbench', 'btn-inline-workbench']) $(id).addEventListener('click', openWorkbench);
+  for (const id of ['btn-open-workbench', 'btn-top-workbench']) $(id).addEventListener('click', openWorkbench);
   $('btn-run-case').addEventListener('click', runPayrollCase);
   for (const button of document.querySelectorAll('[data-case]')) {
     button.addEventListener('click', () => setCase(/** @type {'normal' | 'cent' | 'overflow'} */ (/** @type {HTMLElement} */ (button).dataset.case)));
