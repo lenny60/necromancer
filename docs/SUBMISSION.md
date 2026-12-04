@@ -21,6 +21,7 @@ Necromancer runs entirely in the browser and does four things:
 2. **Recovers the spec.** It reads the COBOL and writes a Kiro `requirements.md` in EARS form. That includes a section called "Decimal behavior a rewrite must keep".
 3. **Raises a faithful port.** It generates standalone JavaScript that keeps COBOL's exact decimal rules, with each statement annotated with its COBOL line.
 4. **Runs a differential audit.** It runs the original and any rewrite on thousands of PIC-aware generated inputs and reports every disagreement. Each one is grouped, shrunk to the simplest input, explained in plain English, and shown with branch coverage of the old program.
+5. **Packages the migration evidence.** It loads `.cbl` and `.js` files, maps inputs/outputs/paragraphs/branches, generates a one-case form for the pasted program, and downloads a bundle with both sources, generated port, requirements and audit evidence.
 
 On the bundled samples, the AI-style ports disagree with COBOL on up to half of the inputs. The generated port matched on every input tested.
 
@@ -38,7 +39,7 @@ Paste the "How Kiro was used" section from the README.
 | 1:10–1:30 | Zoom into Ghost 1 and Ghost 2 | "The first is truncation versus rounding. The second is silent overflow: a five-digit COBOL field turns 116,000 into 16,000. Necromancer explains the behavior without deciding which side the business wants." |
 | 1:30–1:42 | Coverage bar | "All seven branches of the original program were exercised, and the seed makes this run reproducible." |
 | 1:42–1:58 | Click "Test generated port"; Laid to rest | "Its generated port keeps COBOL's exact decimal rules: zero disagreements in this run. That is a safe starting point, not a claim of formal proof." |
-| 1:58–2:18 | Open migration workbench; briefly show custom COBOL and generated port | "Teams can paste their own accepted COBOL subset and JavaScript rewrite. Unsupported features fail with a line number instead of being silently ignored." |
+| 1:58–2:20 | Open migration workbench; show Load .cbl, program map, custom case and generated port | "Teams can load their own COBOL and JavaScript files. Necromancer maps the program, builds an input form from ACCEPT fields, and fails unsupported syntax with a line number instead of silently ignoring it." |
 | 2:18–2:38 | Open Recovered requirements; show repo `.kiro` and tests | "Necromancer also recovers a Kiro-ready behavioral contract. I built it in Kiro Web, documented the finished design as a spec, and used five property tests; steering and hooks are committed for future sessions." |
 | 2:38–2:48 | Return to hero / URL | "It is open source, runs locally in a browser, and never uploads the code." |
 

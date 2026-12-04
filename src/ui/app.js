@@ -4,7 +4,7 @@ import { parseProgram } from '../cobol/parser.js';
 import { generateSpec } from '../cobol/spec.js';
 import { transpile, compilePort } from '../cobol/transpile.js';
 import { makeRunner } from '../cobol/interp.js';
-import { toPortInput } from '../cobol/check.js';
+import { toPortInput, compareOne } from '../cobol/check.js';
 import { SAMPLES } from '../samples.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -86,6 +86,8 @@ function analyse() {
     state.spec = generateSpec(p);
     $('spec').innerHTML = renderMarkdown(state.spec);
     raisedEl.value = transpile(p);
+    renderProgramMap(p);
+    renderCustomCaseForm(p);
     /** @type {HTMLButtonElement} */ ($('btn-seance')).disabled = false;
     if (!p.accepts.length || !p.outputs.length) {
       status.className = 'status small bad';
@@ -96,6 +98,74 @@ function analyse() {
     status.className = 'status small bad';
     status.textContent = e instanceof Error ? e.message : String(e);
     /** @type {HTMLButtonElement} */ ($('btn-seance')).disabled = true;
+  }
+}
+
+function renderProgramMap(p) {
+  const names = (list) => list.length ? list.map((js) => `<code>${esc(p.fields[js].cobol)}</code>`).join(' ') : '<span class="muted">None detected</span>';
+  $('program-map').innerHTML = `
+    <article><span>Inputs · ${p.accepts.length}</span><div>${names(p.accepts)}</div></article>
+    <article><span>Outputs · ${p.outputs.length}</span><div>${names(p.outputs)}</div></article>
+    <article><span>Structure</span><strong>${p.paragraphs.length} paragraph${p.paragraphs.length === 1 ? '' : 's'} · ${p.branches.length} branches</strong></article>
+    <article><span>Execution model</span><strong>Exact decimals · local browser</strong></article>`;
+}
+
+function renderCustomCaseForm(p) {
+  const box = $('custom-case-fields');
+  box.replaceChildren();
+  for (const js of p.accepts) {
+    const f = p.fields[js];
+    const label = document.createElement('label');
+    label.textContent = f.cobol;
+    const control = document.createElement('input');
+    control.dataset.field = js;
+    if (f.pic.kind === 'num') {
+      control.type = 'number';
+      control.step = f.pic.scale ? String(1 / (10 ** f.pic.scale)) : '1';
+      control.value = '0';
+      if (!f.pic.signed) control.min = '0';
+      const max = `${'9'.repeat(f.pic.digits) || '0'}${f.pic.scale ? `.${'9'.repeat(f.pic.scale)}` : ''}`;
+      control.max = max;
+      label.append(control, Object.assign(document.createElement('small'), { textContent: `PIC ${f.pic.text} · max ${max}` }));
+    } else {
+      control.type = 'text';
+      control.maxLength = f.pic.length;
+      control.value = '';
+      label.append(control, Object.assign(document.createElement('small'), { textContent: `PIC ${f.pic.text} · ${f.pic.length} characters` }));
+    }
+    box.appendChild(label);
+  }
+  $('custom-case-result').replaceChildren();
+}
+
+function runCustomCase() {
+  const p = state.program;
+  if (!p) return;
+  /** @type {Record<string, string>} */ const raw = {};
+  for (const control of $('custom-case-fields').querySelectorAll('input[data-field]')) {
+    const input = /** @type {HTMLInputElement} */ (control);
+    raw[input.dataset.field ?? ''] = input.value;
+  }
+  const result = $('custom-case-result');
+  try {
+    const runner = makeRunner(p);
+    const port = compilePort(portEl.value);
+    const oldRun = runner(raw);
+    const modern = port(toPortInput(p, raw));
+    const check = compareOne(p, runner, port, raw);
+    const rows = p.outputs.map((js) => {
+      const f = p.fields[js];
+      const oldValue = oldRun.outputs[js] ?? (oldRun.abend ? `${oldRun.abend.code}: ${oldRun.abend.message}` : 'not displayed');
+      let portValue = modern?.[js] ?? modern?.[f.cobol] ?? 'not returned';
+      if (typeof portValue === 'number' && f.pic.kind === 'num') portValue = portValue.toFixed(f.pic.scale);
+      const differs = check.diffs.some((d) => d.field === js);
+      return `<tr class="${differs ? 'different' : ''}"><th>${esc(f.cobol)}</th><td>${esc(String(oldValue))}</td><td>${esc(String(portValue))}</td></tr>`;
+    }).join('');
+    result.className = `custom-case-result ${check.diffs.length ? 'different' : 'same'}`;
+    result.innerHTML = `<div class="custom-verdict"><strong>${check.diffs.length ? `${check.diffs.length} output difference${check.diffs.length === 1 ? '' : 's'}` : 'Same outputs for this case'}</strong><span>${check.diffs.length ? 'This input proves the rewrite changed behavior.' : 'Run the full audit before drawing a conclusion.'}</span></div><table><thead><tr><th>Output</th><th>COBOL</th><th>Rewrite</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (e) {
+    result.className = 'custom-case-result different';
+    result.innerHTML = `<div class="custom-verdict"><strong>Could not run this case</strong><span>${esc(e instanceof Error ? e.message : String(e))}</span></div>`;
   }
 }
 
@@ -117,6 +187,35 @@ function download(name, text, type) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** @param {HTMLInputElement} input @param {(text: string, name: string) => void} use */
+function loadFile(input, use) {
+  const file = input.files?.[0];
+  if (!file) return;
+  file.text().then((text) => use(text, file.name)).catch((e) => showError(`Could not read ${file.name}: ${String(e)}`));
+  input.value = '';
+}
+
+function downloadMigrationBundle() {
+  const bundle = {
+    format: 'necromancer-migration-bundle-v1',
+    createdAt: new Date().toISOString(),
+    program: state.program?.name ?? null,
+    warning: 'Prototype evidence for a documented COBOL subset; not formal verification or a production compiler.',
+    sourceCobol: cobolEl.value,
+    portUnderTest: portEl.value,
+    generatedPort: raisedEl.value,
+    recoveredRequirements: state.spec,
+    latestAudit: state.lastReport ? {
+      cases: state.lastReport.cases,
+      seed: state.lastReport.seed,
+      mismatches: state.lastReport.mismatches,
+      coverage: state.lastReport.coverage,
+      ghosts: state.lastReport.ghosts,
+    } : null,
+  };
+  download(`${(state.program?.name ?? 'program').toLowerCase()}-migration-bundle.json`, JSON.stringify(bundle, null, 2), 'application/json');
 }
 
 const KIND_TITLES = /** @type {Record<string, string>} */ ({
@@ -324,6 +423,10 @@ function boot() {
   $('tab-port').addEventListener('click', () => selectTab('port'));
   $('tab-raised').addEventListener('click', () => selectTab('raised'));
   $('btn-use-raised').addEventListener('click', () => { selectTab('raised'); holdSeance(); });
+  $('cobol-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('cobol-file')), (text) => { cobolEl.value = text; state.sample = ''; renderSamples(); analyse(); }));
+  $('port-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('port-file')), (text) => { portEl.value = text; selectTab('port'); }));
+  $('btn-custom-case').addEventListener('click', runCustomCase);
+  $('btn-bundle').addEventListener('click', downloadMigrationBundle);
   $('btn-download-raised').addEventListener('click', () => download(`${(state.program?.name ?? 'program').toLowerCase()}.js`, raisedEl.value, 'text/javascript'));
   $('btn-download-spec').addEventListener('click', () => download('requirements.md', state.spec, 'text/markdown'));
   $('btn-copy-spec').addEventListener('click', async () => {

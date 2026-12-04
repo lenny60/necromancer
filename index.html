@@ -92,7 +92,7 @@
           <section class="editor crypt" aria-labelledby="crypt-h">
             <div class="editor-head">
               <div><span class="file-kind">Original</span><h2 id="crypt-h">COBOL source</h2></div>
-              <span id="parse-status" class="status small" role="status"></span>
+              <div class="editor-tools"><span id="parse-status" class="status small" role="status"></span><label class="file-button">Load .cbl<input id="cobol-file" type="file" accept=".cbl,.cob,.cobol,text/plain" /></label></div>
             </div>
             <textarea id="cobol" class="code" spellcheck="false" aria-label="COBOL source" wrap="off"></textarea>
           </section>
@@ -100,10 +100,10 @@
           <section class="editor living" aria-labelledby="living-h">
             <div class="editor-head">
               <div><span class="file-kind">Replacement</span><h2 id="living-h">JavaScript port</h2></div>
-              <div class="tabs" role="tablist">
+              <div class="editor-tools"><label class="file-button">Load .js<input id="port-file" type="file" accept=".js,.mjs,text/javascript,text/plain" /></label><div class="tabs" role="tablist">
                 <button id="tab-port" role="tab" class="tab" aria-selected="true" aria-controls="pane-port">Port under test</button>
                 <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Generated port</button>
-              </div>
+              </div></div>
             </div>
             <div id="pane-port" role="tabpanel" aria-labelledby="tab-port">
               <textarea id="port" class="code" spellcheck="false" aria-label="JavaScript port under test" wrap="off"></textarea>
@@ -118,11 +118,26 @@
           </section>
         </div>
 
+        <section class="program-map" aria-labelledby="map-h">
+          <div><p class="eyebrow">Program map</p><h3 id="map-h">What Necromancer recovered</h3></div>
+          <div id="program-map" class="map-grid"></div>
+        </section>
+
+        <details class="one-case">
+          <summary><span>Run one custom case</span><small>Enter values for this COBOL program's ACCEPT fields before running thousands</small></summary>
+          <div class="one-case-body">
+            <div id="custom-case-fields" class="custom-fields"></div>
+            <button id="btn-custom-case" class="btn primary" type="button">Compare one case</button>
+            <div id="custom-case-result" class="custom-case-result" aria-live="polite"></div>
+          </div>
+        </details>
+
         <section class="audit-bar" aria-label="Run a differential test">
           <div><p class="eyebrow">Differential audit</p><strong>Run both programs on the same inputs</strong></div>
           <label>Cases <select id="cases"><option value="500">500</option><option value="2000" selected>2,000</option><option value="10000">10,000</option></select></label>
           <label>Seed <input id="seed" type="number" value="1" min="1" step="1" /></label>
           <button id="btn-seance" class="btn primary" type="button">Run audit</button>
+          <button id="btn-bundle" class="btn quiet" type="button">Download migration bundle</button>
           <span id="progress" class="muted small" aria-live="polite"></span>
         </section>
       </div>
