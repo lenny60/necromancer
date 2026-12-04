@@ -22,6 +22,7 @@ const state = {
   /** @type {import('../cobol/parser.js').Program | null} */ caseProgram: null,
   /** @type {any} */ lastReport: null,
   /** @type {Record<string, string>} */ lastLabels: {},
+  /** @type {'port' | 'raised'} */ testTarget: 'port',
 };
 
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -251,8 +252,10 @@ const KIND_TITLES = /** @type {Record<string, string>} */ ({
   other: 'A different answer',
 });
 
-function holdSeance() {
+/** @param {'port' | 'raised'} [target] which JavaScript to test; defaults to the user's rewrite */
+function holdSeance(target = 'port') {
   if (!state.program) return;
+  state.testTarget = target;
   if (state.worker) state.worker.terminate();
   const btn = /** @type {HTMLButtonElement} */ ($('btn-seance'));
   const progress = $('progress');
@@ -265,7 +268,7 @@ function holdSeance() {
   const inlined = /** @type {any} */ (globalThis).NECROMANCER_WORKER_URL;
   const worker = inlined ? new Worker(inlined) : new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   state.worker = worker;
-  const port = $('pane-raised').hidden ? portEl.value : raisedEl.value;
+  const port = target === 'raised' ? raisedEl.value : portEl.value;
   const finish = () => {
     clearTimeout(timer);
     worker.terminate();
@@ -333,7 +336,7 @@ function showReport(r, labels) {
   $('results').hidden = false;
   const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
   const verdict = $('verdict');
-  const testedRaised = !$('pane-raised').hidden;
+  const testedRaised = state.testTarget === 'raised';
   if (r.mismatches === 0) {
     verdict.className = 'verdict rest';
     verdict.innerHTML = `<div class="big-num">0</div><div><span class="result-theme">Laid to rest</span><h3>No changed answers found in this run</h3><p>The replacement matched the old program on all ${fmt(r.cases)} generated inputs.${testedRaised ? ' This is Necromancer\'s matching baseline: it keeps the modeled COBOL decimal rules and gives the team a safer starting point.' : ''} This is strong test evidence, not formal proof.</p></div><div class="verdict-actions"></div>`;
@@ -345,7 +348,7 @@ function showReport(r, labels) {
       next.type = 'button';
       next.className = 'btn';
       next.textContent = "Test matching baseline";
-      next.addEventListener('click', () => { selectTab('raised'); holdSeance(); });
+      next.addEventListener('click', () => { selectTab('raised'); holdSeance('raised'); });
       verdict.querySelector('.verdict-actions')?.appendChild(next);
     }
   }
@@ -452,8 +455,8 @@ function boot() {
   cobolEl.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(analyse, 250); });
   $('tab-port').addEventListener('click', () => selectTab('port'));
   $('tab-raised').addEventListener('click', () => selectTab('raised'));
-  $('btn-use-raised').addEventListener('click', () => { selectTab('raised'); holdSeance(); });
-  $('cobol-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('cobol-file')), (text) => { cobolEl.value = text; state.sample = ''; renderSamples(); analyse(); }));
+  $('btn-use-raised').addEventListener('click', () => { selectTab('raised'); holdSeance('raised'); });
+  $('cobol-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('cobol-file')), (text) => { cobolEl.value = text; state.sample = ''; renderSamples(); selectTab('port'); $('results').hidden = true; analyse(); }));
   $('port-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('port-file')), (text) => { portEl.value = text; selectTab('port'); }));
   $('btn-custom-case').addEventListener('click', runCustomCase);
   $('btn-bundle').addEventListener('click', downloadMigrationBundle);
@@ -464,8 +467,9 @@ function boot() {
     try { await navigator.clipboard.writeText(state.spec); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
     setTimeout(() => { b.textContent = 'Copy'; }, 1500);
   });
-  $('btn-seance').addEventListener('click', holdSeance);
-  $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance(); });
+  // Always test the user's rewrite here, whichever editor tab is open.
+  $('btn-seance').addEventListener('click', () => { selectTab('port'); holdSeance('port'); });
+  $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance('port'); });
   $('btn-jump-lab').addEventListener('click', () => $('case-lab').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   for (const id of ['btn-open-workbench', 'btn-top-workbench']) $(id).addEventListener('click', openWorkbench);
   $('btn-run-case').addEventListener('click', runPayrollCase);
