@@ -14,7 +14,7 @@
       <img src="assets/ghost.svg" alt="" width="42" height="42" class="logo" />
       <span>Necromancer</span>
     </a>
-    <div class="top-meta"><span>Kiroween 2026</span><span>Runs locally</span><a href="https://github.com/lenny60/necromancer">View source</a></div>
+    <div class="top-meta"><span>Kiroween 2026</span><span>Runs locally</span><button id="btn-top-workbench" class="top-link" type="button">Paste your COBOL</button><a href="https://github.com/lenny60/necromancer">View source</a></div>
   </header>
 
   <main id="top">
@@ -26,6 +26,7 @@
         <div class="hero-actions">
           <button id="btn-hero" class="btn primary" type="button">Audit the sample rewrite</button>
           <button id="btn-jump-lab" class="btn quiet" type="button">Try one payroll case</button>
+          <button id="btn-open-workbench" class="btn quiet" type="button">Paste your own COBOL</button>
         </div>
         <ul class="proof-points" aria-label="Product guarantees">
           <li>No upload. Your code stays in the browser.</li>
@@ -52,7 +53,7 @@
       <div class="section-intro">
         <p class="eyebrow">Try it yourself</p>
         <h2 id="case-h">One payroll case, two programs</h2>
-        <p>Change the inputs. The left answer comes from the 1979-style COBOL interpreter; the right comes from the plausible JavaScript rewrite.</p>
+        <p>This is the guided demo: change the inputs and compare one run immediately. To test a real program, use <button id="btn-inline-workbench" class="text-button" type="button">the full COBOL workbench</button> below.</p>
       </div>
       <div class="case-controls">
         <label>Hours worked <input id="case-hours" type="number" min="0" max="999.99" step="0.01" value="0.90" /></label>
@@ -80,7 +81,7 @@
     </section>
 
     <details id="workbench" class="workbench shell">
-      <summary><span>Open the migration workbench</span><small>Paste your own COBOL and JavaScript rewrite</small></summary>
+      <summary><span>Paste your own COBOL and JavaScript rewrite</span><small>Full migration workbench · parser, generated port, audit and recovered spec</small></summary>
       <div class="workbench-body">
         <section class="samples" aria-label="Sample programs">
           <div><p class="eyebrow">Reference programs</p><p class="muted small">Choose a bundled case or paste your own below.</p></div>

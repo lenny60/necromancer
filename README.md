@@ -32,10 +32,11 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
 - a `PIC 999` loop counter that **wraps to 000 and never ends**
 
 ## What it does
-1. **The crypt.** Paste COBOL. It parses as you type, and anything unsupported is reported with its line number.
-2. **The bones.** You get a Kiro `requirements.md` in EARS form: one requirement per paragraph, plus a section called "Decimal behavior a rewrite must keep" that lists every truncation, rounding, overflow and sign rule. Download it into your rewrite's `.kiro/specs/`.
-3. **The raised port.** You get standalone JavaScript that keeps COBOL's exact decimal semantics, with each statement annotated with its COBOL line. It's a safe first step before refactoring.
-4. **The séance.** Paste your team's or an AI's port and run it against the original on 500 to 10,000 inputs:
+1. **The hands-on demo.** Enter hours, rate and union status and compare the original and rewrite immediately. This is only onboarding; **Paste your own COBOL** opens the full workbench.
+2. **The crypt.** Paste your COBOL source. It parses as you type, and unsupported syntax is reported with a line number.
+3. **The bones.** Download a Kiro `requirements.md` in EARS form: one requirement per paragraph, plus the decimal behavior a rewrite must keep.
+4. **The raised port.** Generate standalone JavaScript that keeps COBOL's exact decimal semantics, with each statement annotated with its COBOL line.
+5. **The audit.** Paste your team's or an AI's port and run it against the original on 500 to 10,000 inputs:
    - Inputs respect each field's PIC and include zero, the maximum, the smallest step, and every number in the program ± one step.
    - Outputs are compared at the COBOL field's decimal places, so float noise alone doesn't count.
    - Disagreements are grouped into ghosts, shrunk, and explained.

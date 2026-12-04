@@ -311,6 +311,13 @@ function setCase(name) {
   runPayrollCase();
 }
 
+function openWorkbench() {
+  const workbench = /** @type {HTMLDetailsElement} */ ($('workbench'));
+  workbench.open = true;
+  workbench.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  setTimeout(() => cobolEl.focus({ preventScroll: true }), 450);
+}
+
 function boot() {
   let t = 0;
   cobolEl.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(analyse, 250); });
@@ -327,6 +334,7 @@ function boot() {
   $('btn-seance').addEventListener('click', holdSeance);
   $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance(); });
   $('btn-jump-lab').addEventListener('click', () => $('case-lab').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  for (const id of ['btn-open-workbench', 'btn-top-workbench', 'btn-inline-workbench']) $(id).addEventListener('click', openWorkbench);
   $('btn-run-case').addEventListener('click', runPayrollCase);
   for (const button of document.querySelectorAll('[data-case]')) {
     button.addEventListener('click', () => setCase(/** @type {'normal' | 'cent' | 'overflow'} */ (/** @type {HTMLElement} */ (button).dataset.case)));
