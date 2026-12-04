@@ -136,6 +136,8 @@ input, select { width: 100%; min-height: 42px; border: 1px solid var(--line); ba
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .editor { min-width: 0; border: 1px solid var(--line); background: var(--panel); }
 .editor-head { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.port-warning { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); border-left: 4px solid var(--amber); background: #15130c; }
+.port-warning p { margin: 0; color: #e8dcc0; font-size: 0.8rem; flex: 1 1 260px; }
 .editor-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .file-button { border: 1px solid var(--line); padding: 6px 9px; color: var(--muted); cursor: pointer; font-size: 0.72rem; }
 .file-button:hover { color: var(--green); border-color: var(--green); }

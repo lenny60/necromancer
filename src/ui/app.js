@@ -111,6 +111,7 @@ function analyse() {
     raisedEl.value = transpile(p);
     renderProgramMap(p);
     renderCustomCaseForm(p);
+    checkPortMatches();
     /** @type {HTMLButtonElement} */ ($('btn-seance')).disabled = false;
     if (!p.accepts.length || !p.outputs.length) {
       status.className = 'status small bad';
@@ -191,6 +192,33 @@ function runCustomCase() {
     result.className = 'custom-case-result different';
     result.innerHTML = `<div class="custom-verdict"><strong>Could not run this case</strong><span>${esc(e instanceof Error ? e.message : String(e))}</span></div>`;
   }
+}
+
+/**
+ * Warn when the rewrite in the editor doesn't mention any of this program's outputs,
+ * which usually means it is left over from a different program.
+ */
+function checkPortMatches() {
+  const p = state.program;
+  const box = $('port-warning');
+  if (!p || !p.outputs.length) { box.hidden = true; return; }
+  const src = portEl.value;
+  const mentioned = p.outputs.filter((js) => src.includes(js) || src.includes(p.fields[js].cobol));
+  if (mentioned.length) { box.hidden = true; return; }
+  const names = p.outputs.map((js) => js).join(', ');
+  $('port-warning-text').textContent = src.trim()
+    ? `This rewrite doesn't return ${p.name}'s outputs (${names}). It is probably left over from another program. Load the matching .js file, or start from a template.`
+    : `No rewrite yet. Load a .js file, or start from a template that returns ${names}.`;
+  box.hidden = false;
+}
+
+/** A starter rewrite with the right input and output names for the loaded program. */
+function portTemplate() {
+  const p = state.program;
+  if (!p) return '';
+  const inputs = p.accepts.map((js) => `//   input.${js}  (${p.fields[js].cobol}, ${p.fields[js].pic.kind === 'num' ? 'number' : 'text'})`).join('\n');
+  const outputs = p.outputs.map((js) => `    ${js}: 0, // ${p.fields[js].cobol}`).join('\n');
+  return `// Rewrite of ${p.name}. Replace the zeros with your logic.\n// Inputs:\n${inputs}\nfunction port(input) {\n  return {\n${outputs}\n  };\n}\n`;
 }
 
 /** @param {'port' | 'raised'} which */
@@ -457,7 +485,9 @@ function boot() {
   $('tab-raised').addEventListener('click', () => selectTab('raised'));
   $('btn-use-raised').addEventListener('click', () => { selectTab('raised'); holdSeance('raised'); });
   $('cobol-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('cobol-file')), (text) => { cobolEl.value = text; state.sample = ''; renderSamples(); selectTab('port'); $('results').hidden = true; analyse(); }));
-  $('port-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('port-file')), (text) => { portEl.value = text; selectTab('port'); }));
+  $('port-file').addEventListener('change', () => loadFile(/** @type {HTMLInputElement} */ ($('port-file')), (text) => { portEl.value = text; selectTab('port'); $('results').hidden = true; checkPortMatches(); }));
+  portEl.addEventListener('input', checkPortMatches);
+  $('btn-port-template').addEventListener('click', () => { portEl.value = portTemplate(); checkPortMatches(); portEl.focus(); });
   $('btn-custom-case').addEventListener('click', runCustomCase);
   $('btn-bundle').addEventListener('click', downloadMigrationBundle);
   $('btn-download-raised').addEventListener('click', () => download(`${(state.program?.name ?? 'program').toLowerCase()}.js`, raisedEl.value, 'text/javascript'));
