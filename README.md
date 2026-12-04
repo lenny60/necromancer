@@ -62,6 +62,9 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
 `LOANCALC.CBL` shows the best ghost: at 999 months the COBOL loop never ends, because `MONTH-NO PIC 999` wraps from 999 to 000.
 
 ## Supported COBOL
+
+Five downloadable COBOL/JavaScript demo pairs are available in [`examples/`](examples/README.md): discount, shipping, overtime, inventory, and tax calculations. Each pair is parsed and audited by the real engine and intentionally exposes a different migration trap.
+
 Numeric `PIC S9(n)V9(n)` and text `PIC X(n)` fields with `VALUE`, level 88 conditions, `COMP`/`COMP-3` (storage ignored), `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED` and `ON SIZE ERROR`, `IF`/`ELSE`, `EVALUATE` (TRUE or a subject, THRU, OTHER), `PERFORM` (paragraph, THRU, TIMES, UNTIL, VARYING, inline), `ACCEPT` (inputs), `DISPLAY` (outputs), `INITIALIZE`, `STOP RUN`.
 
 Not supported yet, and reported as errors: `GO TO`, file I/O, `OCCURS`, `REDEFINES`, `STRING`/`UNSTRING`/`INSPECT`, `CALL`, edited PICs. The semantic choices are listed in [`.kiro/steering/cobol-semantics.md`](.kiro/steering/cobol-semantics.md), including where real compilers differ.

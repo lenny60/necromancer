@@ -4,7 +4,7 @@
   - [x] 1.1 Property tests P2, P3
 - [x] 2. Tokenizer and parser for the subset, with line-numbered errors _(Req 1)_
 - [x] 3. Interpreter with branch hits, step limit and abends _(Req 2)_
-- [x] 4. Sample programs with hand-checked results and AI-style ports
+- [x] 4. Sample programs with hand-checked results, AI-style ports, and five downloadable demo pairs
 - [x] 5. Séance (`check.js`) _(Req 5)_
   - [x] 5.1 PIC-aware input generation with literal boundaries; property test P4
   - [x] 5.2 Comparison at COBOL scale with kinds and explanations
