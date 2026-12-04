@@ -25,6 +25,28 @@ const state = {
 };
 
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Animate a number only when motion is allowed. @param {HTMLElement} node @param {number} target @param {(n: number) => string} format @param {number} [duration] */
+function animateNumber(node, target, format, duration = 700) {
+  if (reduceMotion || target === 0) { node.textContent = format(target); return; }
+  const start = performance.now();
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    node.textContent = format(target * eased);
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  node.textContent = format(0);
+  requestAnimationFrame(tick);
+}
+
+/** Replay a short state-change transition. @param {HTMLElement} node */
+function animateUpdate(node) {
+  if (reduceMotion) return;
+  node.classList.remove('result-updated');
+  requestAnimationFrame(() => node.classList.add('result-updated'));
+}
 
 /** Tiny markdown renderer for the generated spec (headings, lists, bold, italics, code). @param {string} md */
 function renderMarkdown(md) {
@@ -163,6 +185,7 @@ function runCustomCase() {
     }).join('');
     result.className = `custom-case-result ${check.diffs.length ? 'different' : 'same'}`;
     result.innerHTML = `<div class="custom-verdict"><strong>${check.diffs.length ? `${check.diffs.length} output difference${check.diffs.length === 1 ? '' : 's'}` : 'Same outputs for this case'}</strong><span>${check.diffs.length ? 'This input proves the rewrite changed behavior.' : 'Run the full audit before drawing a conclusion.'}</span></div><table><thead><tr><th>Output</th><th>COBOL</th><th>Rewrite</th></tr></thead><tbody>${rows}</tbody></table>`;
+    animateUpdate(result);
   } catch (e) {
     result.className = 'custom-case-result different';
     result.innerHTML = `<div class="custom-verdict"><strong>Could not run this case</strong><span>${esc(e instanceof Error ? e.message : String(e))}</span></div>`;
@@ -316,7 +339,7 @@ function showReport(r, labels) {
     verdict.innerHTML = `<div class="big-num">0</div><div><span class="result-theme">Laid to rest</span><h3>No changed answers found in this run</h3><p>The replacement matched the old program on all ${fmt(r.cases)} generated inputs.${testedRaised ? ' This is Necromancer\'s matching baseline: it keeps the modeled COBOL decimal rules and gives the team a safer starting point.' : ''} This is strong test evidence, not formal proof.</p></div><div class="verdict-actions"></div>`;
   } else {
     verdict.className = 'verdict haunted';
-    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><span class="result-theme">Haunted</span><h3>The rewrite changed the answer</h3><p>${fmt(r.mismatches)} of ${fmt(r.cases)} generated inputs produced different outputs. Necromancer grouped those failures into ${r.ghosts.length} root cause${r.ghosts.length === 1 ? '' : 's'} and reduced each to a small example.</p></div><div class="verdict-actions"></div>`;
+    verdict.innerHTML = `<div class="big-num">0</div><div><span class="result-theme">Haunted</span><h3>The rewrite changed the answer</h3><p>${fmt(r.mismatches)} of ${fmt(r.cases)} generated inputs produced different outputs. Necromancer grouped those failures into ${r.ghosts.length} root cause${r.ghosts.length === 1 ? '' : 's'} and reduced each to a small example.</p></div><div class="verdict-actions"></div>`;
     if (!testedRaised) {
       const next = document.createElement('button');
       next.type = 'button';
@@ -326,6 +349,8 @@ function showReport(r, labels) {
       verdict.querySelector('.verdict-actions')?.appendChild(next);
     }
   }
+  const bigNumber = /** @type {HTMLElement | null} */ (verdict.querySelector('.big-num'));
+  if (bigNumber) animateNumber(bigNumber, r.mismatches, (n) => Math.round(n).toLocaleString('en-US'));
   const reportButton = document.createElement('button');
   reportButton.type = 'button';
   reportButton.className = 'btn quiet';
@@ -334,23 +359,27 @@ function showReport(r, labels) {
   verdict.querySelector('.verdict-actions')?.appendChild(reportButton);
   const cov = r.coverage;
   const pct = cov.total ? Math.round((cov.hit / cov.total) * 100) : 100;
-  $('coverage').innerHTML = `<div class="small"><b>Branches of the old program exercised:</b> ${cov.hit} of ${cov.total}</div><div class="bar"><div style="width:${pct}%"></div></div>${cov.missed.length ? `<ul>${cov.missed.map((/** @type {any} */ m) => `<li>Never reached: ${esc(m.label)}</li>`).join('')}</ul>` : ''}`;
+  $('coverage').innerHTML = `<div class="small"><b>Branches of the old program exercised:</b> ${cov.hit} of ${cov.total}</div><div class="bar"><div style="width:${reduceMotion ? pct : 0}%"></div></div>${cov.missed.length ? `<ul>${cov.missed.map((/** @type {any} */ m) => `<li>Never reached: ${esc(m.label)}</li>`).join('')}</ul>` : ''}`;
+  if (!reduceMotion) requestAnimationFrame(() => { const fill = /** @type {HTMLElement | null} */ ($('coverage').querySelector('.bar > div')); if (fill) fill.style.width = `${pct}%`; });
   const box = $('ghosts');
   box.replaceChildren();
   r.ghosts.forEach((/** @type {any} */ g, /** @type {number} */ i) => {
     const d0 = g.shrunk.diffs[0] ?? g.example.diffs[0];
     const card = document.createElement('article');
     card.className = 'ghost';
+    card.style.setProperty('--reveal-delay', `${i * 90}ms`);
     const inputs = Object.entries(g.shrunk.input).map(([k, v]) => `${labels[k] ?? k} = ${JSON.stringify(v)}`).join(', ');
     const rows = g.shrunk.diffs.map((/** @type {any} */ d) => `<tr><td>${esc(d.cobolName)}</td><td class="cob">${esc(d.cobol)}</td><td class="prt">${esc(d.port)}</td></tr>`).join('');
     card.innerHTML = `
-      <div class="ghost-head"><h4><span>Difference ${i + 1}</span>${esc(KIND_TITLES[d0?.kind] ?? 'A different answer')}</h4><span class="count">${fmt(g.count)} failing input${g.count === 1 ? '' : 's'}</span></div>
+      <div class="ghost-head"><h4><span>Difference ${i + 1}</span>${esc(KIND_TITLES[d0?.kind] ?? 'A different answer')}</h4><span class="count">0 failing inputs</span></div>
       <p>${esc(d0?.why ?? '')}</p>
       <div class="inputs">${esc(inputs)}</div>
       <table><thead><tr><th>Field</th><th>COBOL says</th><th>Port says</th></tr></thead><tbody>${rows}</tbody></table>`;
     box.appendChild(card);
+    const count = /** @type {HTMLElement | null} */ (card.querySelector('.count'));
+    if (count) animateNumber(count, g.count, (n) => `${Math.round(n).toLocaleString('en-US')} failing input${Math.round(n) === 1 ? '' : 's'}`, 600 + i * 100);
   });
-  $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  $('results').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 }
 
 /** Set up and run the hands-on payroll comparison. */
@@ -394,6 +423,7 @@ function runPayrollCase() {
     ? '<strong>Same answer</strong><span>This case passes. One passing case is not proof.</span>'
     : '<strong>Different answer</strong><span>The rewrite changed observable behavior.</span>';
   $('case-result').classList.toggle('is-different', !same);
+  animateUpdate($('case-result'));
 }
 
 /** @param {'normal' | 'cent' | 'overflow'} name */

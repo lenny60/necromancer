@@ -178,6 +178,9 @@ input, select { width: 100%; min-height: 42px; border: 1px solid var(--line); ba
 .custom-case-result th, .custom-case-result td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--quiet-line); }
 .custom-case-result td { font-family: var(--mono); }
 .custom-case-result tr.different td { color: var(--red); }
+.result-updated { animation: result-pulse 420ms cubic-bezier(.2,.8,.2,1); }
+@keyframes result-pulse { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes reveal-card { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 .audit-bar { display: grid; grid-template-columns: 1fr 90px 90px auto auto; gap: 12px; align-items: end; margin-top: 14px; padding: 16px; border: 1px solid var(--line); background: var(--panel); }
 .audit-bar p { margin-bottom: 5px; }
 .audit-bar #progress { grid-column: 1 / -1; }
@@ -197,10 +200,10 @@ body.is-auditing .audit-bar { border-color: var(--green); }
 .verdict p { margin: 5px 0 0; color: var(--muted); }
 .coverage { margin: 18px 0; }
 .bar { height: 5px; margin-top: 7px; background: var(--quiet-line); }
-.bar > div { height: 100%; background: var(--green); }
+.bar > div { height: 100%; background: var(--green); transition: width 800ms cubic-bezier(.2,.8,.2,1); }
 .coverage ul { color: var(--muted); }
 .ghosts { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }
-.ghost { padding: 18px; border: 1px solid var(--line); border-top: 3px solid var(--red); background: var(--panel); }
+.ghost { padding: 18px; border: 1px solid var(--line); border-top: 3px solid var(--red); background: var(--panel); animation: reveal-card 480ms cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--reveal-delay, 0ms); }
 .ghost-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .ghost h4 { margin: 0; font: 400 1.2rem/1.2 var(--serif); color: var(--amber); }
 .ghost h4 > span { display: block; margin-bottom: 6px; color: var(--muted); font: 0.63rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
@@ -274,4 +277,8 @@ body.is-auditing .audit-bar { border-color: var(--green); }
   .verdict-actions .btn { width: 100%; }
   .foot { flex-direction: column; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .ghost, .result-updated { animation: none; }
+  .bar > div { transition: none; }
+}

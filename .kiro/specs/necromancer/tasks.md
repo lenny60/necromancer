@@ -12,5 +12,5 @@
   - [x] 5.4 Branch coverage and downloadable audit report _(Req 5.6, 5.9)_
 - [x] 6. Transpiler with embedded runtime; property test P1 _(Req 4)_
 - [x] 7. Spec generator in EARS form _(Req 3)_
-- [x] 8. UI: focused landing page, hands-on payroll comparison, discoverable custom workbench, file import, program map, dynamic custom-case runner, audit report and migration bundle; worker with timeout _(Req 1, 5.7, 5.9)_
+- [x] 8. UI: focused landing page, hands-on payroll comparison, discoverable custom workbench, file import, program map, dynamic custom-case runner, audit report, migration bundle, and reduced-motion-aware result animation; worker with timeout _(Req 1, 5.7, 5.9)_
 - [x] 9. Single-file offline build, README, Pages workflow
