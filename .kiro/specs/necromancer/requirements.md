@@ -41,6 +41,7 @@ Necromancer helps teams move COBOL programs to modern code without changing what
 6. THE SYSTEM SHALL report how many of the program's branches the inputs exercised and list any it missed.
 7. THE SYSTEM SHALL run in a Web Worker and stop after 60 seconds so a looping port can't freeze the page.
 8. THE SYSTEM SHALL make runs reproducible from a seed.
+9. WHEN an audit finishes THE SYSTEM SHALL let the user download a Markdown report containing the run parameters, coverage, smallest failing inputs, explanations and output differences.
 
 ## Requirement 6: Privacy
 1. THE SYSTEM SHALL run entirely in the browser with no network requests.

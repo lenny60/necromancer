@@ -3,110 +3,151 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Necromancer: raise legacy COBOL, and prove the new code still tells the truth</title>
-  <meta name="description" content="Paste a COBOL program. Necromancer writes its spec, raises a faithful JavaScript port, and holds a séance: thousands of inputs through both, every disagreement shown." />
+  <title>Necromancer — prove a COBOL rewrite still tells the truth</title>
+  <meta name="description" content="A local-first equivalence lab for COBOL modernization. Recover a spec, generate a faithful JavaScript port, and find every input where a rewrite changes behavior." />
   <link rel="icon" href="assets/ghost.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
-  <div class="fog" aria-hidden="true"></div>
-  <header class="top">
-    <div class="brand">
-      <img src="assets/ghost.svg" alt="" width="52" height="52" class="logo" />
-      <div>
-        <h1>Necromancer</h1>
-        <p class="tagline">Raise legacy COBOL from the dead, and prove the new code still tells the truth.</p>
-      </div>
-    </div>
-    <ol class="steps" aria-label="How it works">
-      <li><b>1</b> Paste COBOL</li>
-      <li><b>2</b> Get its spec and a faithful port</li>
-      <li><b>3</b> Hold a séance: run both on thousands of inputs</li>
-    </ol>
+  <header class="top shell">
+    <a class="brand" href="#top" aria-label="Necromancer home">
+      <img src="assets/ghost.svg" alt="" width="42" height="42" class="logo" />
+      <span>Necromancer</span>
+    </a>
+    <div class="top-meta"><span>Kiroween 2026</span><span>Runs locally</span><a href="https://github.com/lenny60/necromancer">View source</a></div>
   </header>
 
-  <section class="hero" aria-labelledby="hero-h">
-    <div class="hero-text">
-      <h2 id="hero-h">Old code and its AI rewrite: do they really give the same answers?</h2>
-      <p>Banks, insurers and governments still run programs written in COBOL decades ago. When teams replace them, often with AI help, the new code looks right but quietly gives different numbers. Necromancer runs the old program and the new one side by side on thousands of inputs and shows you every place they disagree, and why.</p>
-    </div>
-    <div class="hero-cta">
-      <button id="btn-hero" class="btn big" type="button">Check a 1979 payroll program</button>
-      <span class="muted small">Takes about a second. Nothing leaves your browser.</span>
-    </div>
-  </section>
-
-  <section class="graves" aria-label="Sample programs">
-    <span class="muted small">Dig up a sample:</span>
-    <div id="samples" class="grave-row"></div>
-  </section>
-
-  <main class="grid">
-    <section class="card crypt" aria-labelledby="crypt-h">
-      <div class="card-head">
-        <h2 id="crypt-h">The crypt <span class="muted">· COBOL</span></h2>
-        <span id="parse-status" class="status small" role="status"></span>
+  <main id="top">
+    <section class="hero shell" aria-labelledby="hero-h">
+      <div class="hero-copy">
+        <p class="eyebrow">Legacy equivalence lab</p>
+        <h1 id="hero-h">The rewrite looks right.<br><em>Does it behave right?</em></h1>
+        <p class="lede">Necromancer runs old COBOL and its modern replacement on the same thousands of inputs, then shrinks every disagreement to the smallest case that proves it.</p>
+        <div class="hero-actions">
+          <button id="btn-hero" class="btn primary" type="button">Audit the sample rewrite</button>
+          <button id="btn-jump-lab" class="btn quiet" type="button">Try one payroll case</button>
+        </div>
+        <ul class="proof-points" aria-label="Product guarantees">
+          <li>No upload. Your code stays in the browser.</li>
+          <li>Exact decimal arithmetic, not JavaScript floats.</li>
+          <li>Reproducible tests with branch coverage.</li>
+        </ul>
       </div>
-      <textarea id="cobol" class="code" spellcheck="false" aria-label="COBOL source" wrap="off"></textarea>
-      <p class="muted small">Supported: numeric and text PIC fields, 88 levels, MOVE, ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE, IF, EVALUATE, PERFORM (THRU, TIMES, UNTIL, VARYING), ACCEPT, DISPLAY, ON SIZE ERROR. ACCEPT marks inputs; DISPLAY marks outputs.</p>
+      <div class="hero-evidence" aria-label="Example disagreement">
+        <div class="evidence-head"><span>PAYROLL.CBL</span><span>Smallest failing case</span></div>
+        <dl class="evidence-input">
+          <div><dt>Hours</dt><dd>0.90</dd></div>
+          <div><dt>Rate</dt><dd>$0.01</dd></div>
+        </dl>
+        <div class="evidence-compare">
+          <div><span>COBOL</span><strong>$0.00</strong><small>cuts extra decimals</small></div>
+          <div class="not-equal" aria-label="does not equal">≠</div>
+          <div><span>Rewrite</span><strong>$0.01</strong><small>rounds them</small></div>
+        </div>
+        <p class="evidence-note"><b>One cent is enough.</b> On payroll, billing, or tax code, a tiny semantic change is a production defect.</p>
+      </div>
     </section>
 
-    <section class="card living" aria-labelledby="living-h">
-      <div class="card-head">
-        <h2 id="living-h">The living <span class="muted">· JavaScript</span></h2>
-        <div class="tabs" role="tablist">
-          <button id="tab-port" role="tab" class="tab" aria-selected="true" aria-controls="pane-port">Port under test</button>
-          <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Necromancer's port</button>
-        </div>
+    <section id="case-lab" class="case-lab shell" aria-labelledby="case-h">
+      <div class="section-intro">
+        <p class="eyebrow">Try it yourself</p>
+        <h2 id="case-h">One payroll case, two programs</h2>
+        <p>Change the inputs. The left answer comes from the 1979-style COBOL interpreter; the right comes from the plausible JavaScript rewrite.</p>
       </div>
-      <div id="pane-port" role="tabpanel" aria-labelledby="tab-port">
-        <textarea id="port" class="code" spellcheck="false" aria-label="JavaScript port under test" wrap="off"></textarea>
-        <p class="muted small">Define <code>function port(input)</code>. It receives the ACCEPTed fields in camelCase and returns the DISPLAYed fields. Paste your team's rewrite here, or an AI's.</p>
+      <div class="case-controls">
+        <label>Hours worked <input id="case-hours" type="number" min="0" max="999.99" step="0.01" value="0.90" /></label>
+        <label>Hourly rate <span class="money-input"><span>$</span><input id="case-rate" type="number" min="0" max="999.99" step="0.01" value="0.01" /></span></label>
+        <label>Union member <select id="case-union"><option value="N">No</option><option value="Y">Yes</option></select></label>
+        <button id="btn-run-case" class="btn primary" type="button">Compare this case</button>
       </div>
-      <div id="pane-raised" role="tabpanel" aria-labelledby="tab-raised" hidden>
-        <textarea id="raised" class="code" spellcheck="false" aria-label="Generated JavaScript port" readonly wrap="off"></textarea>
-        <div class="row">
-          <button id="btn-use-raised" class="btn" type="button">Test this port</button>
-          <button id="btn-download-raised" class="btn" type="button">Download .js</button>
-          <span class="muted small">Exact decimals with the original PIC rules, so it gives COBOL's answers, surprises included.</span>
-        </div>
+      <div class="case-presets" aria-label="Interesting test cases">
+        <span>Try:</span>
+        <button type="button" data-case="normal">ordinary paycheck</button>
+        <button type="button" data-case="cent">one-cent ghost</button>
+        <button type="button" data-case="overflow">five-digit overflow</button>
+      </div>
+      <div id="case-result" class="case-result" aria-live="polite">
+        <div class="case-side old"><span class="case-label">Original COBOL</span><div id="case-old"></div></div>
+        <div id="case-verdict" class="case-verdict"></div>
+        <div class="case-side new"><span class="case-label">JavaScript rewrite</span><div id="case-new"></div></div>
       </div>
     </section>
+
+    <section class="process shell" aria-label="How Necromancer works">
+      <article><span>01</span><h3>Recover the contract</h3><p>Parse data definitions and control flow into EARS requirements, including hidden PIC behavior.</p></article>
+      <article><span>02</span><h3>Generate adversarial inputs</h3><p>Use field limits, decimal steps, program constants, boundaries, and seeded random values.</p></article>
+      <article><span>03</span><h3>Shrink the ghosts</h3><p>Group behavioral differences and reduce each one to a case a human can understand.</p></article>
+    </section>
+
+    <details id="workbench" class="workbench shell">
+      <summary><span>Open the migration workbench</span><small>Paste your own COBOL and JavaScript rewrite</small></summary>
+      <div class="workbench-body">
+        <section class="samples" aria-label="Sample programs">
+          <div><p class="eyebrow">Reference programs</p><p class="muted small">Choose a bundled case or paste your own below.</p></div>
+          <div id="samples" class="sample-row"></div>
+        </section>
+
+        <div class="grid">
+          <section class="editor crypt" aria-labelledby="crypt-h">
+            <div class="editor-head">
+              <div><span class="file-kind">Original</span><h2 id="crypt-h">COBOL source</h2></div>
+              <span id="parse-status" class="status small" role="status"></span>
+            </div>
+            <textarea id="cobol" class="code" spellcheck="false" aria-label="COBOL source" wrap="off"></textarea>
+          </section>
+
+          <section class="editor living" aria-labelledby="living-h">
+            <div class="editor-head">
+              <div><span class="file-kind">Replacement</span><h2 id="living-h">JavaScript port</h2></div>
+              <div class="tabs" role="tablist">
+                <button id="tab-port" role="tab" class="tab" aria-selected="true" aria-controls="pane-port">Port under test</button>
+                <button id="tab-raised" role="tab" class="tab" aria-selected="false" aria-controls="pane-raised">Generated port</button>
+              </div>
+            </div>
+            <div id="pane-port" role="tabpanel" aria-labelledby="tab-port">
+              <textarea id="port" class="code" spellcheck="false" aria-label="JavaScript port under test" wrap="off"></textarea>
+            </div>
+            <div id="pane-raised" role="tabpanel" aria-labelledby="tab-raised" hidden>
+              <textarea id="raised" class="code" spellcheck="false" aria-label="Generated JavaScript port" readonly wrap="off"></textarea>
+              <div class="row">
+                <button id="btn-use-raised" class="btn" type="button">Test generated port</button>
+                <button id="btn-download-raised" class="btn quiet" type="button">Download .js</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="audit-bar" aria-label="Run a differential test">
+          <div><p class="eyebrow">Differential audit</p><strong>Run both programs on the same inputs</strong></div>
+          <label>Cases <select id="cases"><option value="500">500</option><option value="2000" selected>2,000</option><option value="10000">10,000</option></select></label>
+          <label>Seed <input id="seed" type="number" value="1" min="1" step="1" /></label>
+          <button id="btn-seance" class="btn primary" type="button">Run audit</button>
+          <span id="progress" class="muted small" aria-live="polite"></span>
+        </section>
+      </div>
+    </details>
+
+    <section id="results" class="results shell" aria-live="polite" hidden>
+      <div id="verdict" class="verdict"></div>
+      <div id="coverage" class="coverage"></div>
+      <div id="ghosts" class="ghosts"></div>
+    </section>
+
+    <details class="spec shell">
+      <summary><span>Recovered requirements</span><small>Kiro-ready requirements.md generated from the COBOL</small></summary>
+      <div class="spec-body">
+        <div class="spec-actions">
+          <p>This is the behavioral contract a modernization team can review before rewriting.</p>
+          <div class="row"><button id="btn-copy-spec" class="btn quiet" type="button">Copy Markdown</button><button id="btn-download-spec" class="btn quiet" type="button">Download requirements.md</button></div>
+        </div>
+        <div id="spec" class="md"></div>
+      </div>
+    </details>
   </main>
 
-  <section class="altar" aria-label="Run the check">
-    <button id="btn-seance" class="btn big" type="button">Hold the séance</button>
-    <label class="inline">Inputs
-      <select id="cases">
-        <option value="500">500</option>
-        <option value="2000" selected>2,000</option>
-        <option value="10000">10,000</option>
-      </select>
-    </label>
-    <label class="inline">Seed <input id="seed" type="number" value="1" min="1" step="1" /></label>
-    <span id="progress" class="muted small" aria-live="polite"></span>
-  </section>
-
-  <section id="results" class="card results" aria-live="polite" hidden>
-    <div id="verdict" class="verdict"></div>
-    <div id="coverage" class="coverage"></div>
-    <div id="ghosts" class="ghosts"></div>
-  </section>
-
-  <section class="card spec" aria-labelledby="spec-h">
-    <div class="card-head">
-      <h2 id="spec-h">The bones <span class="muted">· recovered spec (Kiro requirements.md)</span></h2>
-      <div class="row">
-        <button id="btn-copy-spec" class="btn" type="button">Copy</button>
-        <button id="btn-download-spec" class="btn" type="button">Download requirements.md</button>
-      </div>
-    </div>
-    <div id="spec" class="md"></div>
-  </section>
-
-  <footer class="foot small muted">
-    Built for Kiroween 2026 with Kiro. Runs entirely in your browser: no server, no upload, no tracking.
-    <a href="https://github.com/lenny60/necromancer">Source (MIT)</a>
+  <footer class="foot shell">
+    <p>Built for Kiroween 2026 with Kiro. No server, no upload, no tracking.</p>
+    <p><a href="https://github.com/lenny60/necromancer">Source and technical notes</a> · MIT License</p>
   </footer>
 
   <script type="module" src="src/ui/app.js"></script>

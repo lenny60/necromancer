@@ -10,6 +10,19 @@ Built for **Kiroween 2026** (Resurrection category) with Kiro.
 - **Offline single file:** https://lenny60.github.io/necromancer/necromancer-offline.html
 - **Demo video:** _add YouTube link_
 
+![Necromancer compares one payroll case in the old COBOL and its JavaScript rewrite](docs/images/case-lab.png)
+
+## Why this matters
+This is an established modernization risk, not a made-up hackathon problem. [IBM's migration guidance](https://www.ibm.com/docs/en/cobol-zos/6.4?topic=6-changes-enterprise-cobol-5) recommends regression testing because programs can produce different results after compiler migration. [AWS Transform for mainframe](https://aws.amazon.com/blogs/migration-and-modernization/accelerating-mainframe-modernization-testing-with-aws-transform/) now includes automated functional testing, and published work on [automated validation of COBOL transformations](https://arxiv.org/abs/2506.10999) treats semantic equivalence as a separate problem from translating the syntax.
+
+Necromancer does not claim to replace those enterprise systems. Its contribution is a small, inspectable combination aimed at developers and modernization workshops:
+- it runs locally in a browser, with no account or upload;
+- its generators come from COBOL PIC clauses and program constants;
+- it shrinks each failure to a small counterexample and explains the semantic cause;
+- it turns the recovered behavior into a Kiro-ready EARS requirements file.
+
+_Content from the linked sources was rephrased for compliance with licensing restrictions._
+
 ## The problem
 Banks, insurers and governments still run large amounts of COBOL, and the people who wrote it are retiring. Teams rewrite it, often with AI help now. The rewrite reads well and passes spot checks, and then the totals are off by a cent in production. The cause is usually behavior nobody wrote down because it lives in the PIC clauses, not the logic:
 - results **cut** to 2 decimals instead of rounded
@@ -30,13 +43,16 @@ Banks, insurers and governments still run large amounts of COBOL, and the people
    - Runs are reproducible from a seed, and execution happens in a Web Worker with a timeout.
 
 ### Try it in 30 seconds
-Open the app and click **Check a 1979 payroll program**. The AI-style port disagrees on 947 of 2,000 inputs (seed 1), in two ways:
-- **Truncation:** COBOL cuts gross pay to the cent (0.90 h × 0.01 = 0.00); the port rounds to 0.01.
-- **Overflow:** `GROSS-PAY PIC 9(5)V99` turns 464,000.00 into 64,000.00; the port keeps 464,000.00.
+1. Change the numbers in **One payroll case, two programs**. The ordinary paycheck passes; the one-cent and overflow presets expose different behavior immediately.
+2. Click **Audit the sample rewrite**. Necromancer runs 2,000 cases and finds 947 disagreements (seed 1), grouped into two root causes:
+   - **Truncation:** COBOL cuts gross pay to the cent (0.90 h × 0.01 = 0.00); the port rounds to 0.01.
+   - **Overflow:** `GROSS-PAY PIC 9(5)V99` turns 464,000.00 into 64,000.00; the port keeps 464,000.00.
+3. Click **Test generated port**. The generated port has 0 disagreements on those 2,000 inputs.
+4. Open the migration workbench to paste your own COBOL and JavaScript rewrite.
+
+![The differential audit groups 947 disagreements into two explained root causes](docs/images/audit-results.png)
 
 `SHIPRATE.CBL` adds a third kind: `ROUNDED` on exact decimals, which a float-based port can land on the wrong side of.
-
-Then click **Now test Necromancer's port**: 0 of 2,000 disagree.
 
 `LOANCALC.CBL` shows the best ghost: at 999 months the COBOL loop never ends, because `MONTH-NO PIC 999` wraps from 999 to 000.
 

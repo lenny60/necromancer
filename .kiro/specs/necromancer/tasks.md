@@ -9,8 +9,8 @@
   - [x] 5.1 PIC-aware input generation with literal boundaries; property test P4
   - [x] 5.2 Comparison at COBOL scale with kinds and explanations
   - [x] 5.3 Grouping into ghosts and shrinking; property test P5
-  - [x] 5.4 Branch coverage report
+  - [x] 5.4 Branch coverage and downloadable audit report _(Req 5.6, 5.9)_
 - [x] 6. Transpiler with embedded runtime; property test P1 _(Req 4)_
 - [x] 7. Spec generator in EARS form _(Req 3)_
-- [x] 8. UI: crypt, living, séance, bones; worker with timeout _(Req 1, 5.7)_
+- [x] 8. UI: focused landing page, hands-on one-case comparison, crypt, living, audit, bones; worker with timeout _(Req 1, 5.7)_
 - [x] 9. Single-file offline build, README, Pages workflow

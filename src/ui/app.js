@@ -2,7 +2,9 @@
 // the séance runs in a Web Worker so a bad port can't hang the page.
 import { parseProgram } from '../cobol/parser.js';
 import { generateSpec } from '../cobol/spec.js';
-import { transpile } from '../cobol/transpile.js';
+import { transpile, compilePort } from '../cobol/transpile.js';
+import { makeRunner } from '../cobol/interp.js';
+import { toPortInput } from '../cobol/check.js';
 import { SAMPLES } from '../samples.js';
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -15,6 +17,11 @@ const state = {
   /** @type {import('../cobol/parser.js').Program | null} */ program: null,
   spec: '',
   /** @type {Worker | null} */ worker: null,
+  /** @type {ReturnType<typeof makeRunner> | null} */ caseRunner: null,
+  /** @type {((input: Record<string, number | string>) => any) | null} */ casePort: null,
+  /** @type {import('../cobol/parser.js').Program | null} */ caseProgram: null,
+  /** @type {any} */ lastReport: null,
+  /** @type {Record<string, string>} */ lastLabels: {},
 };
 
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -128,7 +135,8 @@ function holdSeance() {
   const btn = /** @type {HTMLButtonElement} */ ($('btn-seance'));
   const progress = $('progress');
   btn.disabled = true;
-  btn.textContent = 'Summoning…';
+  btn.textContent = 'Auditing…';
+  document.body.classList.add('is-auditing');
   const cases = Number(/** @type {HTMLSelectElement} */ ($('cases')).value);
   const seed = Number(/** @type {HTMLInputElement} */ ($('seed')).value) || 1;
   // The single-file build provides a blob URL for an inlined worker.
@@ -141,7 +149,8 @@ function holdSeance() {
     worker.terminate();
     state.worker = null;
     btn.disabled = false;
-    btn.textContent = 'Hold the séance';
+    btn.textContent = 'Run audit';
+    document.body.classList.remove('is-auditing');
   };
   const timer = setTimeout(() => {
     finish();
@@ -166,27 +175,64 @@ function showError(message) {
   $('ghosts').replaceChildren();
 }
 
+/** Download a reviewable Markdown record of the latest audit. */
+function downloadAuditReport() {
+  const r = state.lastReport;
+  if (!r) return;
+  const lines = [
+    '# Necromancer differential audit',
+    '',
+    `- Program: ${state.program?.name ?? 'unknown'}`,
+    `- Cases: ${r.cases.toLocaleString('en-US')}`,
+    `- Seed: ${r.seed}`,
+    `- Disagreements: ${r.mismatches.toLocaleString('en-US')}`,
+    `- Branches exercised: ${r.coverage.hit}/${r.coverage.total}`,
+    `- Runtime: ${r.ms.toLocaleString('en-US')} ms`,
+    '',
+    '> This is test evidence, not a formal proof of equivalence.',
+    '',
+  ];
+  r.ghosts.forEach((g, i) => {
+    const d0 = g.shrunk.diffs[0] ?? g.example.diffs[0];
+    lines.push(`## Ghost ${i + 1}: ${KIND_TITLES[d0?.kind] ?? 'Different answer'}`, '', `${g.count.toLocaleString('en-US')} generated inputs showed this root cause.`, '', `**Smallest input:** ${Object.entries(g.shrunk.input).map(([k, v]) => `${state.lastLabels[k] ?? k} = ${JSON.stringify(v)}`).join(', ')}`, '', d0?.why ?? '', '', '| Field | COBOL | Port |', '|---|---:|---:|');
+    for (const d of g.shrunk.diffs) lines.push(`| ${d.cobolName} | ${d.cobol} | ${d.port} |`);
+    lines.push('');
+  });
+  if (r.coverage.missed.length) {
+    lines.push('## Branches not exercised', '', ...r.coverage.missed.map((m) => `- Line ${m.line}: ${m.label}`), '');
+  }
+  download(`${(state.program?.name ?? 'program').toLowerCase()}-audit.md`, lines.join('\n'), 'text/markdown');
+}
+
 /** @param {any} r @param {Record<string, string>} labels */
 function showReport(r, labels) {
+  state.lastReport = r;
+  state.lastLabels = labels;
   $('results').hidden = false;
   const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
   const verdict = $('verdict');
   const testedRaised = !$('pane-raised').hidden;
   if (r.mismatches === 0) {
     verdict.className = 'verdict rest';
-    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave the old program's answer on all ${fmt(r.cases)} inputs.${testedRaised ? ' This is the port Necromancer generated: it keeps COBOL\'s exact decimal rules, so it is a safe starting point for a rewrite.' : ''}</p></div>`;
+    verdict.innerHTML = `<div class="big-num">0</div><div><h3>Laid to rest</h3><p>The port gave the old program's answer on all ${fmt(r.cases)} inputs.${testedRaised ? ' This is the port Necromancer generated: it keeps COBOL\'s exact decimal rules, so it is a safe starting point for a rewrite.' : ''}</p></div><div class="verdict-actions"></div>`;
   } else {
     verdict.className = 'verdict haunted';
-    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>The new code gives a different answer from the old program on ${fmt(r.mismatches)} of ${fmt(r.cases)} inputs, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each card below ("ghost") shows the simplest input that triggers it and explains why.</p></div>`;
+    verdict.innerHTML = `<div class="big-num">${fmt(r.mismatches)}</div><div><h3>Haunted</h3><p>The new code gives a different answer from the old program on ${fmt(r.mismatches)} of ${fmt(r.cases)} inputs, in ${r.ghosts.length} different way${r.ghosts.length === 1 ? '' : 's'}. Each card below ("ghost") shows the simplest input that triggers it and explains why.</p></div><div class="verdict-actions"></div>`;
     if (!testedRaised) {
       const next = document.createElement('button');
       next.type = 'button';
-      next.className = 'btn next';
-      next.textContent = "Now test Necromancer's port";
+      next.className = 'btn';
+      next.textContent = "Test generated port";
       next.addEventListener('click', () => { selectTab('raised'); holdSeance(); });
-      verdict.appendChild(next);
+      verdict.querySelector('.verdict-actions')?.appendChild(next);
     }
   }
+  const reportButton = document.createElement('button');
+  reportButton.type = 'button';
+  reportButton.className = 'btn quiet';
+  reportButton.textContent = 'Download report';
+  reportButton.addEventListener('click', downloadAuditReport);
+  verdict.querySelector('.verdict-actions')?.appendChild(reportButton);
   const cov = r.coverage;
   const pct = cov.total ? Math.round((cov.hit / cov.total) * 100) : 100;
   $('coverage').innerHTML = `<div class="small"><b>Branches of the old program exercised:</b> ${cov.hit} of ${cov.total}</div><div class="bar"><div style="width:${pct}%"></div></div>${cov.missed.length ? `<ul>${cov.missed.map((/** @type {any} */ m) => `<li>Never reached: ${esc(m.label)}</li>`).join('')}</ul>` : ''}`;
@@ -208,6 +254,63 @@ function showReport(r, labels) {
   $('results').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
+/** Set up and run the hands-on payroll comparison. */
+function runPayrollCase() {
+  const sample = SAMPLES.find((s) => s.id === 'payroll');
+  if (!sample) return;
+  if (!state.caseProgram || !state.caseRunner || !state.casePort) {
+    state.caseProgram = parseProgram(sample.cobol);
+    state.caseRunner = makeRunner(state.caseProgram);
+    state.casePort = compilePort(sample.port);
+  }
+  const raw = {
+    hoursWorked: Number(/** @type {HTMLInputElement} */ ($('case-hours')).value || 0).toFixed(2),
+    hourlyRate: Number(/** @type {HTMLInputElement} */ ($('case-rate')).value || 0).toFixed(2),
+    unionMember: /** @type {HTMLSelectElement} */ ($('case-union')).value,
+  };
+  const oldResult = state.caseRunner(raw);
+  let modern;
+  try {
+    modern = state.casePort(toPortInput(state.caseProgram, raw));
+  } catch (e) {
+    modern = { error: e instanceof Error ? e.message : String(e) };
+  }
+  const fields = [
+    ['Gross pay', 'grossPay'],
+    ['Tax', 'taxAmount'],
+    ['Net pay', 'netPay'],
+  ];
+  const oldRows = fields.map(([label, key]) => `<div><span>${label}</span><strong>$${esc(oldResult.outputs[key] ?? '—')}</strong></div>`).join('');
+  const newRows = fields.map(([label, key]) => {
+    const value = modern[key];
+    const shown = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : value ?? '—';
+    return `<div><span>${label}</span><strong>$${esc(String(shown))}</strong></div>`;
+  }).join('');
+  $('case-old').innerHTML = oldRows;
+  $('case-new').innerHTML = newRows;
+  const same = fields.every(([, key]) => Number(oldResult.outputs[key]) === Number(modern[key]));
+  const verdict = $('case-verdict');
+  verdict.className = `case-verdict ${same ? 'same' : 'different'}`;
+  verdict.innerHTML = same
+    ? '<strong>Same answer</strong><span>This case passes. One passing case is not proof.</span>'
+    : '<strong>Different answer</strong><span>The rewrite changed observable behavior.</span>';
+  $('case-result').classList.toggle('is-different', !same);
+}
+
+/** @param {'normal' | 'cent' | 'overflow'} name */
+function setCase(name) {
+  const values = {
+    normal: ['45.00', '20.00', 'Y'],
+    cent: ['0.90', '0.01', 'N'],
+    overflow: ['400.00', '800.00', 'N'],
+  }[name];
+  if (!values) return;
+  /** @type {HTMLInputElement} */ ($('case-hours')).value = values[0];
+  /** @type {HTMLInputElement} */ ($('case-rate')).value = values[1];
+  /** @type {HTMLSelectElement} */ ($('case-union')).value = values[2];
+  runPayrollCase();
+}
+
 function boot() {
   let t = 0;
   cobolEl.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(analyse, 250); });
@@ -223,7 +326,14 @@ function boot() {
   });
   $('btn-seance').addEventListener('click', holdSeance);
   $('btn-hero').addEventListener('click', () => { loadSample('payroll'); holdSeance(); });
+  $('btn-jump-lab').addEventListener('click', () => $('case-lab').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  $('btn-run-case').addEventListener('click', runPayrollCase);
+  for (const button of document.querySelectorAll('[data-case]')) {
+    button.addEventListener('click', () => setCase(/** @type {'normal' | 'cent' | 'overflow'} */ (/** @type {HTMLElement} */ (button).dataset.case)));
+  }
+  for (const id of ['case-hours', 'case-rate', 'case-union']) $(id).addEventListener('change', runPayrollCase);
   loadSample(SAMPLES[0].id);
+  runPayrollCase();
 }
 
 boot();

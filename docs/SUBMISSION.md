@@ -16,10 +16,11 @@ Raise legacy COBOL from the dead, and prove the new code still tells the truth.
 ## Description
 Banks, insurers and governments still run COBOL, and the people who wrote it are retiring. When teams rewrite it, often with AI help, the new code reads well and passes spot checks. Then totals come out a cent off in production, because the old behavior lived in PIC clauses nobody wrote down: truncation instead of rounding, silent overflow, unsigned fields, loop counters that wrap.
 
-Necromancer runs entirely in the browser and does three things:
-1. **Recovers the spec.** It reads the COBOL and writes a Kiro `requirements.md` in EARS form. That includes a section called "Decimal behavior a rewrite must keep".
-2. **Raises a faithful port.** It generates standalone JavaScript that keeps COBOL's exact decimal rules, with each statement annotated with its COBOL line.
-3. **Holds a séance.** It runs the original and any rewrite on thousands of PIC-aware generated inputs and reports every disagreement. Each one is grouped, shrunk to the simplest input, explained in plain English, and shown with branch coverage of the old program.
+Necromancer runs entirely in the browser and does four things:
+1. **Lets you probe one case.** Enter hours, rate and union status and compare the original and rewrite immediately.
+2. **Recovers the spec.** It reads the COBOL and writes a Kiro `requirements.md` in EARS form. That includes a section called "Decimal behavior a rewrite must keep".
+3. **Raises a faithful port.** It generates standalone JavaScript that keeps COBOL's exact decimal rules, with each statement annotated with its COBOL line.
+4. **Runs a differential audit.** It runs the original and any rewrite on thousands of PIC-aware generated inputs and reports every disagreement. Each one is grouped, shrunk to the simplest input, explained in plain English, and shown with branch coverage of the old program.
 
 On the bundled samples, the AI-style ports disagree with COBOL on up to half of the inputs. The generated port matched on every input tested.
 
@@ -31,12 +32,14 @@ Paste the "How Kiro was used" section from the README.
 ## Video script (target 2:40)
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | Title and the intro banner | "Banks still run COBOL written decades ago. When teams rewrite it, often with AI, the new code looks right but quietly gives different numbers." |
-| 0:20–0:40 | PAYROLL.CBL on the left, the AI port on the right | "Here's a 1979-style payroll program and an AI's JavaScript translation. It looks right." |
-| 0:40–1:15 | Click "Check a 1979 payroll program"; Haunted; zoom into the ghost cards | "Two thousand inputs through both: 947 disagree. Ghost one: COBOL cuts pay to the cent, the port rounds. Ghost two: GROSS-PAY only holds five digits, so COBOL silently turns 464,000 into 64,000. Each ghost is shrunk to the simplest input and explained." |
-| 1:15–1:30 | Coverage bar, 7 of 7 | "And every branch of the old program was exercised." |
-| 1:30–1:50 | Click "Now test Necromancer's port"; Laid to rest | "Necromancer also generates its own port that keeps COBOL's exact decimal rules. Zero disagreements, so that's a safe starting point for a rewrite." |
-| 1:50–2:15 | Click the LOANCALC.CBL gravestone, then Hold the séance; the hang ghost | "This one we didn't plan: at 999 months the loan program never finishes, because its month counter wraps from 999 back to zero." |
-| 2:15–2:40 | The bones (recovered spec); the repo's .kiro folder | "It also writes down what the old program does as a Kiro requirements file, ready for the rewrite. All of it was built in Kiro Web." |
+| 0:00–0:18 | Hero and smallest failing case | "A rewrite can look right and still change the money. Necromancer checks whether modern code behaves like the COBOL it replaces." |
+| 0:18–0:40 | Hands-on case: ordinary paycheck, then click one-cent ghost | "One ordinary paycheck passes. But at 90 cents of work, COBOL cuts the result to zero while the rewrite rounds to one cent. One passing example was never proof." |
+| 0:40–1:10 | Click "Audit the sample rewrite"; show 947 Haunted result | "Now run two thousand PIC-aware inputs through both. 947 disagree. Necromancer groups them into two root causes and shrinks each to the smallest input that proves it." |
+| 1:10–1:30 | Zoom into Ghost 1 and Ghost 2 | "The first is truncation versus rounding. The second is silent overflow: a five-digit COBOL field turns 116,000 into 16,000. Necromancer explains the behavior without deciding which side the business wants." |
+| 1:30–1:42 | Coverage bar | "All seven branches of the original program were exercised, and the seed makes this run reproducible." |
+| 1:42–1:58 | Click "Test generated port"; Laid to rest | "Its generated port keeps COBOL's exact decimal rules: zero disagreements in this run. That is a safe starting point, not a claim of formal proof." |
+| 1:58–2:18 | Open migration workbench; briefly show custom COBOL and generated port | "Teams can paste their own accepted COBOL subset and JavaScript rewrite. Unsupported features fail with a line number instead of being silently ignored." |
+| 2:18–2:38 | Open Recovered requirements; show repo `.kiro` and tests | "Necromancer also recovers a Kiro-ready behavioral contract. I built it in Kiro Web, documented the finished design as a spec, and used five property tests; steering and hooks are committed for future sessions." |
+| 2:38–2:48 | Return to hero / URL | "It is open source, runs locally in a browser, and never uploads the code." |
 
 Use no copyrighted music.
